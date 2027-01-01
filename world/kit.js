@@ -20,15 +20,15 @@ export function screen(m, w, parent, z) {
   const ms = new THREE.MeshBasicMaterial({ map: tex }), f = new THREE.Mesh(face(w, w * .625, w * .07), ms); f.position.z = z; parent.add(f); return { cv, tex, ms };
 }
 // Optional size and build. Anyone not listed is size 1, built to suit their kind of body.
-const SIZE = { baymax: 1.3, "wall-e": .82, "t-800": 1.12, chi: .88, "iron-giant": 2.1, "r2-d2": .72, "johnny-5": .95, roz: 1.1, "c-3po": .88, marvin: .78, rosey: .9, tars: .95, ultron: 1.3, mother: 1.15, gort: 1.75, m3gan: .76, sentinel: 1.8, brainiac: 1.15, eve: .84, bender: 1.02, gerty: 1.05, cortana: .86 };
-const BUILD = { "iron-giant": "walker", roz: "walker", "r2-d2": "barrel", "c-3po": "walker", marvin: "walker", ultron: "walker", mother: "walker", gort: "walker", sentinel: "walker", bender: "walker", eve: "float", cortana: "person", tars: "slab", kitt: "car" };
+const SIZE = { baymax: 1.3, "wall-e": .82, "t-800": 1.12, chi: .88, "iron-giant": 2.1, "r2-d2": .72, "johnny-5": .95, roz: 1.1, "c-3po": .88, marvin: .78, rosey: .9, tars: .95, ultron: 1.3, mother: 1.15, gort: 1.75, m3gan: .76, sentinel: 1.8, brainiac: 1.15, eve: .84, bender: 1.02, gerty: 1.05, cortana: .86, viki: 1.1, matsumoto: .78, entity: .95, pal: .92, doraemon: .86, chappie: 1.05, "atom-real-steel": 1.4, "david-ai": .72, "atom-pluto": .8, pluto: 2.1, robocop: 1.12 };
+const BUILD = { "iron-giant": "walker", roz: "walker", "r2-d2": "barrel", "c-3po": "walker", marvin: "walker", ultron: "walker", mother: "walker", gort: "walker", sentinel: "walker", bender: "walker", eve: "float", cortana: "person", andrew: "walker", sonny: "person", chappie: "walker", "atom-real-steel": "walker", cleo: "walker", pluto: "walker", robocop: "walker", doraemon: "round", viki: "cube", matsumoto: "cube", entity: "orb", pal: "phone", tars: "slab", kitt: "car" };
 // Optional coat and hair colours for people. Without a coat they wear their group's colour. long = hair down the back.
-const COAT = { "roy-batty": "#2c2f38", data: "#b5862a", motoko: "#8a6fc4", connor: "#5b6b78", vivy: "#3a68b8", chi: "#e39ab2", ava: "#9aa3a8", "t-800": "#2a2d33", m3gan: "#b98f62", ash: "#8fa6b4", maria: "#b88f38", boomers: "#3d5f9e", brainiac: "#5a3a86", "david-8": "#4d5f63", bishop: "#7f8f76", andy: "#b5683a", murderbot: "#3d444c", morrow: "#4a4f42" };
-const HAIR = { "roy-batty": ["#efe8d2"], data: ["#33261b"], motoko: ["#6a55b8", 1], connor: ["#4a3122"], vivy: ["#4d8ae0", 1], chi: ["#ecd7a4", 1], m3gan: ["#8a6242", 1], ash: ["#5b4938"], "david-8": ["#dcc680"], bishop: ["#75604c"], andy: ["#1d1613"], murderbot: ["#3b2b22"], morrow: ["#16110f"], cortana: ["#16356e", 1] };
-const SHELL = { eve: "#eef3f6" }; // body colour, when it differs from the face
+const COAT = { "roy-batty": "#2c2f38", data: "#b5862a", motoko: "#8a6fc4", connor: "#5b6b78", vivy: "#3a68b8", chi: "#e39ab2", ava: "#9aa3a8", "t-800": "#2a2d33", m3gan: "#b98f62", ash: "#8fa6b4", maria: "#b88f38", boomers: "#3d5f9e", brainiac: "#5a3a86", "david-8": "#4d5f63", bishop: "#7f8f76", andy: "#b5683a", murderbot: "#3d444c", morrow: "#4a4f42", "agent-smith": "#232a26", stem: "#4a4038", kara: "#5f7f9a", markus: "#7a6a4f", sonny: "#aab3ba", vision: "#2f6f5a", "2b": "#222128", dolores: "#5f8fc4", "david-ai": "#e6dcc4", gesicht: "#6b6250", "atom-pluto": "#4f86b0", "number-six": "#b3202c", wendy: "#8a9a6a", kirsh: "#d3d6d2" };
+const HAIR = { "roy-batty": ["#efe8d2"], data: ["#33261b"], motoko: ["#6a55b8", 1], connor: ["#4a3122"], vivy: ["#4d8ae0", 1], chi: ["#ecd7a4", 1], m3gan: ["#8a6242", 1], ash: ["#5b4938"], "david-8": ["#dcc680"], bishop: ["#75604c"], andy: ["#1d1613"], murderbot: ["#3b2b22"], morrow: ["#16110f"], cortana: ["#16356e", 1], "agent-smith": ["#3a2b20"], stem: ["#2a1d17"], kara: ["#5a3d2b"], markus: ["#241a15"], "2b": ["#efece4"], dolores: ["#e0b96a", 1], "david-ai": ["#8a6038"], gesicht: ["#8f7d5c"], "atom-pluto": ["#1c1714"], "number-six": ["#f0e2b8", 1], wendy: ["#3f2c20", 1], kirsh: ["#f1ecdc"] };
+const SHELL = { eve: "#eef3f6", pluto: "#3d4450", doraemon: "#1e8fd6" }; // body colour, when it differs from the face
 export function makeBody(m, root) {
   const k = SIZE[m.id] || 1, build = BUILD[m.id] || { Robot: "tracks", Vehicle: "legs" }[m.kind] || "person", base = SHELL[m.id] || m.eye[1].bg || m.eye[1].skin || "#2a3138";
-  const body = new THREE.Group(), head = new THREE.Group(), arms = [], legs = []; body.scale.setScalar(k); root.add(body); body.add(head);
+  const body = new THREE.Group(), head = new THREE.Group(), spin = new THREE.Group(), arms = [], legs = []; body.scale.setScalar(k); root.add(body); body.add(head);
   const col = mat(base, { roughness: .6 }), two = mat(new THREE.Color(base).multiplyScalar(.45), { roughness: .6 }), suit = mat(COAT[m.id] || new THREE.Color(TINT[window.CLUSTERS.of[m.id]]).multiplyScalar(.42), { roughness: .85 }), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 14), ball = r => new THREE.SphereGeometry(r, 14, 10);
   const arm = (x, y, z, draw) => { const a = new THREE.Group(); a.position.set(x, y, z); body.add(a); draw(a); arms.push(a); };
   if (build === "tracks") { // rounded torso on tracks
@@ -46,6 +46,14 @@ export function makeBody(m, root) {
     const gloss = mat("#15171c", { roughness: .22, metalness: .4 }); mesh(rbox(1.9, .62, 3.9, .22), gloss, 0, .62, -1.2, body); mesh(rbox(1.5, .52, 1.9, .24), mat("#2c3a4a", { roughness: .15 }), 0, 1.1, -1.5, body); mesh(rbox(1.35, .1, 1.4, .05), gloss, 0, 1.36, -1.5, body); for (const s of [-1, 1]) { for (const z of [0, -2.4]) mesh(new THREE.CylinderGeometry(.36, .36, .26, 22), M.dark, s * .86, .36, z, body).rotation.z = Math.PI / 2; mesh(rbox(.26, .16, .06, .03), new THREE.MeshBasicMaterial({ color: "#fff3d0" }), s * .76, .62, .76, body); } head.position.set(0, .7, .64); head.scale.setScalar(.8);
   } else if (build === "float") { // a smooth egg that never touches the ground
     mesh(ball(.5), col, 0, .98, 0, body).scale.set(1, 1.35, .9); for (const s of [-1, 1]) arm(s * .55, 1.3, 0, a => { mesh(rbox(.1, .78, .3, .05), col, s * .04, -.34, 0, a).rotation.z = s * .12; }); head.position.y = 2.02;
+  } else if (build === "round") { // round all over, with very short legs
+    mesh(ball(.56), col, 0, .78, 0, body); mesh(ball(.44), mat("#f4f4f0"), 0, .76, .17, body); mesh(rbox(.5, .22, .08, .04), mat("#e9e9e4"), 0, .7, .6, body); mesh(new THREE.TorusGeometry(.34, .05, 8, 28), mat("#d8402f"), 0, 1.26, 0, body).rotation.x = Math.PI / 2; mesh(ball(.09), mat("#f2c33a", { metalness: .3 }), 0, 1.2, .36, body);
+    for (const s of [-1, 1]) { mesh(rbox(.34, .18, .48, .08), mat("#f4f4f0"), s * .24, .1, .06, body); arm(s * .56, 1.02, 0, a => { mesh(cap(.1, .24), col, s * .06, -.16, .05, a).rotation.z = s * .5; mesh(ball(.13), mat("#f4f4f0"), s * .17, -.34, .08, a); }); } head.position.y = 1.68;
+  } else if (build === "cube" || build === "orb") { // a face on a shape that floats
+    head.position.y = 1.35; head.add(spin); spin.position.z = -.3; if (build === "cube") { mesh(rbox(1.24, 1.16, 1.1, .12), col, 0, 0, -.3, head); for (let i = 0; i < 6; i++) { const a = i * 1.047; mesh(rbox(.2, .2, .2, .03), i % 2 ? col : two, Math.cos(a) * 1.1, Math.sin(a * 2) * .5, Math.sin(a) * 1.1, spin); } }
+    else { mesh(ball(.8), mat("#0d1a2c", { roughness: .25, metalness: .4 }), 0, 0, -.5, head); for (const q of [0, 1, 2]) { const t = mesh(new THREE.TorusGeometry(1.05 + q * .1, .018, 6, 56), new THREE.MeshBasicMaterial({ color: m.eye[1].c }), 0, 0, 0, spin); t.rotation.set(q * 1.05, q * .8, 0); t.castShadow = false; } }
+  } else if (build === "phone") { // somebody's old phone, standing up for herself
+    mesh(rbox(1.3, 2.2, .2, .18), mat("#e8e6ee", { roughness: .3 }), 0, 1.25, -.02, body); mesh(rbox(1.18, 2.02, .08, .12), mat(base, { roughness: .2 }), 0, 1.25, .09, body); mesh(new THREE.CylinderGeometry(.12, .12, .05, 20), M.steel, 0, .42, .14, body).rotation.x = Math.PI / 2; head.position.set(0, 1.5, -.1);
   } else if (build === "legs") { // low body on four legs
     for (const s of [-1, 1]) for (const f of [-1, 1]) { const l = new THREE.Group(); body.add(l); mesh(cap(.1, .5), two, s * .68, .52, f * .46, l).rotation.z = s * .75; mesh(cap(.09, .42), M.steel, s * .92, .3, f * .56, l).rotation.z = -s * .12; legs.push(l); }
     mesh(rbox(1.2, .62, 1.16, .3), col, 0, .82, -.06, body); mesh(ball(.4), two, 0, 1.02, -.62, body); head.position.set(0, 1.36, .22);
@@ -55,8 +63,10 @@ export function makeBody(m, root) {
   }
   mesh(rbox(1.2, .8, .5, .2), col, 0, 0, 0, head);
   if (HAIR[m.id]) { const [c, long] = HAIR[m.id], h = mat(c, { roughness: .9 }); mesh(rbox(1.28, .3, .6, .14), h, 0, .34, -.02, head); mesh(rbox(1.28, .74, .22, .1), h, 0, .08, -.22, head); if (long) { mesh(rbox(1.1, 1.3, .2, .1), h, 0, -.5, -.3, head); for (const s of [-1, 1]) mesh(rbox(.16, .95, .3, .07), h, s * .63, -.1, .02, head); } }
-  return { body, head, arms, legs, build, k, s: screen(m, 1.06, head, .262), top: (head.position.y + .65) * k };
+  return { body, head, spin, arms, legs, build, k, s: screen(m, 1.06, head, .262), top: (head.position.y + .65) * k };
 }
+// turns somebody into coloured light
+export function ghost(e, color, opacity) { const light = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }); e.root.traverse(o => { if (o.material?.isMeshStandardMaterial) { o.material = light; o.castShadow = o.receiveShadow = false; } }); return light; }
 // many small things, drawn in one go
 export function scatter(scene, geo, material, list) {
   const m = new THREE.InstancedMesh(geo, material, list.length), o = new THREE.Object3D(), c = new THREE.Color();

@@ -1,7 +1,7 @@
 // The spaceship: a bridge with one enormous window. Home for anyone who belongs on a crew, whatever their group.
 import * as THREE from "three";
 import { makeGround, makeLife, moveIn } from "./life.js";
-import { M, box, glowTex, mat, mesh as put, paint, pool, rbox, screen, sideDoor } from "./kit.js";
+import { M, box, ghost, glowTex, mat, mesh as put, paint, pool, rbox, screen, sideDoor } from "./kit.js";
 
 export function ship(scene, cast) {
 const mesh = (g, m, x, y, z, parent = scene) => put(g, m, x, y, z, parent), hw = 15, BACK = -6.5, { lerp } = THREE.MathUtils, glow = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }), quiet = o => { o.castShadow = o.receiveShadow = false; return o; };
@@ -44,7 +44,7 @@ const dawn = new THREE.DirectionalLight("#ffb56a", 0); dawn.position.set(-8, 5, 
 /* ---- the crew ---- */
 const LIFE = { gerty: { at: [-1.2, .1], r: .9, speed: .9, job: "rounds" }, eve: { at: [8.2, -1.6], r: .75, speed: 1.1, job: "roam", range: 1.7 }, bender: { at: [8.1, 3.1], r: .85 }, cortana: { at: [4.4, -3.4], r: .8, y: .62 }, "david-8": { at: [-4.6, -1.9], r: .7 }, bishop: { at: [-4.1, 3.5], r: .7 }, andy: { at: [-8.3, 3.4], r: .7 }, murderbot: { at: [12.9, 4.3], r: .7 }, morrow: { at: [12.2, -2.5], r: .75, speed: .7, job: "guard" } };
 const exhibits = cast.map((m, i) => m.id === "auto" ? helm(m) : m.kind === "Bodiless system" && m.id !== "cortana" ? alcove(m) : moveIn(scene, m, i, LIFE[m.id], .12)), find = id => exhibits.find(e => e.m.id === id), auto = find("auto"), eve = find("eve"), shy = find("murderbot"), bender = find("bender"), holo = find("cortana"), cook = find("gerty");
-if (holo) { const light = new THREE.MeshBasicMaterial({ color: "#3f8cff", transparent: true, opacity: .42, blending: THREE.AdditiveBlending, depthWrite: false }); holo.root.traverse(o => { if (o.material?.isMeshStandardMaterial) { o.material = light; quiet(o); } }); holo.light = light; holo.halo.visible = false; holo.top += .62; }
+if (holo) { holo.light = ghost(holo, "#3f8cff", .42); holo.halo.visible = false; holo.top += .62; }
 if (bender) { mesh(new THREE.CylinderGeometry(.05, .12, .34, 12), M.steel, 0, .56, 0, bender.head); mesh(new THREE.SphereGeometry(.08, 12, 8), M.steel, 0, .76, 0, bender.head); mesh(new THREE.CylinderGeometry(.06, .08, .3, 12), mat("#3f7a4a", { roughness: .3 }), 0, -.95, .1, bender.arms[0]); }
 if (cook) mesh(new THREE.CylinderGeometry(.1, .08, .2, 14), orange, 0, -.52, .38, cook.arms[1]);
 const live = makeLife(exhibits, open, { plan: { rounds(e) { const P = [[-2.4, 3.6], [5.9, 3.2], [3.4, -.6], [-3, .2]]; e.leg = ((e.leg ?? -1) + 1) % P.length; return P[e.leg]; }, guard(e) { e.leg = !e.leg; return e.leg ? [10.2, -2.7] : [13.2, -2.5]; } }, arrive: { guard(e) { e.wait = 2.5; }, rounds(e) { e.wait = 2; } } });

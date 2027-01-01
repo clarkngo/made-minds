@@ -55,7 +55,34 @@ const DAWN = [
   [38, [57, 62, 66], [78, 0, 81, 0]], [45, [57, 61, 64], [76, 0, 73, 0]], [40, [56, 59, 64], [80, 0, 76, 0]], [42, [57, 61, 66], [78, 0, 0, 76]],
   [38, [57, 61, 66], [73, 0, 78, 0]], [45, [57, 61, 64], [81, 0, 0, 80]], [40, [56, 59, 62], [76, 0, 74, 71]], [45, [57, 61, 64], [73, 0, 0, 0]],
 ];
-const TUNES = { ship: [DRIFT, DAWN], house: [DAY, LULLABY], yard: [DUSK, STARS], street: [RAIN, AFTER], bunker: [NIGHT, CLEAR], cavern: [DEEP, RISE] };
+// The network: four short steps to a bar in D minor, then the same steps in the light.
+const PULSE = [
+  [38, [57, 62, 65], [74, 0, 77, 0]], [38, [57, 60, 65], [76, 74, 0, 72]], [34, [58, 62, 65], [74, 0, 70, 0]], [41, [57, 60, 65], [72, 0, 0, 69]],
+  [43, [58, 62, 67], [74, 0, 79, 77]], [38, [57, 62, 65], [74, 0, 0, 0]], [34, [58, 62, 65], [77, 74, 0, 70]], [33, [57, 61, 64], [73, 0, 76, 0]],
+];
+const OPEN = [
+  [38, [57, 62, 66], [78, 0, 81, 0]], [43, [59, 62, 67], [79, 78, 0, 74]], [35, [59, 62, 66], [78, 0, 74, 0]], [45, [57, 61, 64], [76, 0, 0, 73]],
+  [43, [59, 62, 67], [74, 0, 79, 83]], [38, [57, 62, 66], [81, 0, 0, 0]], [40, [59, 64, 67], [79, 76, 0, 71]], [45, [57, 61, 64], [73, 0, 76, 0]],
+];
+// The town square: a quick waltz in C. The party is the same band after supper.
+const MARKET = [
+  [36, [60, 64, 67], [76, 79, 76]], [41, [60, 65, 69], [77, 0, 81]], [43, [59, 62, 67], [79, 77, 74]], [36, [60, 64, 67], [76, 0, 72]],
+  [45, [57, 60, 64], [72, 76, 81]], [38, [57, 62, 65], [77, 0, 74]], [43, [59, 62, 67], [71, 74, 79]], [36, [60, 64, 67], [72, 0, 0]],
+];
+const PARTY = [
+  [41, [60, 65, 69], [81, 84, 81]], [46, [58, 62, 65], [82, 0, 77]], [36, [60, 64, 67], [79, 81, 82]], [41, [60, 65, 69], [81, 0, 77]],
+  [38, [57, 62, 65], [77, 81, 86]], [43, [58, 62, 67], [82, 0, 79]], [36, [60, 64, 70], [76, 79, 82]], [41, [60, 65, 69], [77, 0, 84]],
+];
+// The island: unhurried, on five notes.
+const TIDE = [
+  [43, [59, 62, 67], [74, 0, 0, 71]], [40, [59, 64, 67], [0, 0, 76, 0]], [36, [60, 64, 67], [79, 0, 76, 74]], [43, [59, 62, 67], [71, 0, 0, 0]],
+  [45, [57, 60, 64], [76, 0, 69, 0]], [40, [59, 64, 67], [71, 0, 74, 0]], [36, [60, 64, 67], [76, 0, 0, 79]], [38, [57, 62, 66], [74, 0, 0, 0]],
+];
+const BLOOM = [
+  [43, [59, 62, 67], [79, 0, 83, 0]], [47, [59, 62, 66], [78, 0, 74, 0]], [36, [60, 64, 67], [76, 79, 0, 84]], [43, [59, 62, 67], [83, 0, 0, 79]],
+  [40, [59, 64, 67], [76, 0, 83, 0]], [36, [60, 64, 67], [84, 0, 79, 76]], [38, [57, 62, 66], [78, 0, 81, 0]], [43, [59, 62, 67], [79, 0, 0, 0]],
+];
+const TUNES = { net: [PULSE, OPEN], square: [MARKET, PARTY], island: [TIDE, BLOOM], ship: [DRIFT, DAWN], house: [DAY, LULLABY], yard: [DUSK, STARS], street: [RAIN, AFTER], bunker: [NIGHT, CLEAR], cavern: [DEEP, RISE] };
 // How each mind sounds when it speaks. Anyone not listed gets a voice from their kind of body.
 //   f pitch in Hz, v how much it wanders, r syllables a second, w wave, c brightness in Hz
 const VOICE = {
@@ -71,6 +98,10 @@ const VOICE = {
   "mu-th-ur": { f: 188, v: .02, r: 4.2, w: "square", c: 1000 }, gerty: { f: 124, v: .05, r: 4.4, w: "triangle", c: 1100 }, auto: { f: 104, v: .01, r: 4.6, w: "square", c: 820 }, eve: { f: 470, v: .4, r: 5, w: "sine", c: 2800, slide: 1 },
   bender: { f: 138, v: .2, r: 6.4, w: "sawtooth", c: 1200 }, cortana: { f: 244, v: .16, r: 6.2, w: "triangle", c: 2200 }, "david-8": { f: 144, v: .07, r: 4.8, w: "triangle", c: 1600 }, bishop: { f: 128, v: .08, r: 4.8, w: "triangle", c: 1300 },
   andy: { f: 158, v: .18, r: 5, w: "triangle", c: 1500 }, murderbot: { f: 152, v: .06, r: 6.8, w: "triangle", c: 1400 }, morrow: { f: 88, v: .07, r: 4.2, w: "sawtooth", c: 850 },
+  shodan: { f: 226, v: .34, r: 5, w: "sawtooth", c: 1500 }, "puppet-master": { f: 168, v: .03, r: 4, w: "triangle", c: 1200 }, "agent-smith": { f: 116, v: .05, r: 3.8, w: "triangle", c: 1200 }, blackwall: { f: 68, v: .3, r: 5.4, w: "sawtooth", c: 560 }, entity: { f: 96, v: .02, r: 4.4, w: "sine", c: 760 }, viki: { f: 226, v: .04, r: 4.8, w: "triangle", c: 1900 }, ariia: { f: 204, v: .03, r: 4.8, w: "triangle", c: 1500 }, pal: { f: 290, v: .3, r: 7, w: "triangle", c: 2400 }, stem: { f: 122, v: .02, r: 4.6, w: "sine", c: 1000 }, matsumoto: { f: 360, v: .3, r: 9, w: "square", c: 1900 },
+  andrew: { f: 138, v: .08, r: 4.4, w: "triangle", c: 1300 }, kara: { f: 238, v: .14, r: 5.2, w: "triangle", c: 2000 }, markus: { f: 126, v: .09, r: 4.6, w: "triangle", c: 1300 }, sonny: { f: 162, v: .1, r: 4.8, w: "triangle", c: 1700 }, vision: { f: 134, v: .07, r: 4.4, w: "triangle", c: 1500 }, doraemon: { f: 280, v: .26, r: 6.4, w: "triangle", c: 1500 }, edgar: { f: 190, v: .3, r: 7, w: "square", c: 1300 }, chappie: { f: 206, v: .3, r: 6.8, w: "sawtooth", c: 1300 }, "atom-real-steel": { f: 64, v: .05, r: 2.4, w: "sawtooth", c: 500 },
+  "2b": { f: 212, v: .03, r: 4.6, w: "triangle", c: 1700 }, dolores: { f: 230, v: .16, r: 4.6, w: "triangle", c: 1900 }, "david-ai": { f: 310, v: .14, r: 5, w: "triangle", c: 2100 }, cleo: { f: 246, v: .07, r: 4, w: "square", c: 1200 }, gesicht: { f: 112, v: .05, r: 4, w: "triangle", c: 1100 }, "atom-pluto": { f: 290, v: .16, r: 5.2, w: "triangle", c: 2100 }, pluto: { f: 52, v: .1, r: 3, w: "sawtooth", c: 520 }, "number-six": { f: 208, v: .14, r: 4.4, w: "triangle", c: 1800 }, wendy: { f: 256, v: .18, r: 5.8, w: "triangle", c: 2100 }, kirsh: { f: 126, v: .06, r: 4.2, w: "triangle", c: 1300 },
+  colossus: { f: 80, v: .01, r: 5.4, w: "sawtooth", c: 700 }, sibyl: { f: 182, v: .12, r: 4.4, w: "triangle", c: 1500 }, magi: { f: 214, v: .1, r: 4.8, w: "square", c: 1100 }, friday: { f: 246, v: .18, r: 6.6, w: "triangle", c: 2100 }, robocop: { f: 94, v: .02, r: 4, w: "sawtooth", c: 800 },
   sentinel: { f: 72, v: .03, r: 3.4, w: "sawtooth", c: 760 }, brainiac: { f: 112, v: .05, r: 4, w: "sawtooth", c: 1100 },
   glados: { f: 272, v: .16, r: 4.6, w: "square", c: 1500 }, joshua: { f: 120, v: .02, r: 4.6, w: "square", c: 900 }, "the-machine": { f: 176, v: .3, r: 4, w: "triangle", c: 1200 }, "red-queen": { f: 352, v: .06, r: 5, w: "sine", c: 2600 }, ultron: { f: 84, v: .16, r: 4.6, w: "sawtooth", c: 900 }, mother: { f: 208, v: .07, r: 4, w: "triangle", c: 1300 },
   maria: { f: 236, v: .22, r: 4.4, w: "triangle", c: 1900 }, gort: { f: 46, v: .01, r: 1.4, w: "sawtooth", c: 420 }, ash: { f: 146, v: .07, r: 5.2, w: "triangle", c: 1500 }, m3gan: { f: 330, v: .18, r: 6.2, w: "triangle", c: 2400 }, maddox: { f: 198, v: .05, r: 5.2, w: "triangle", c: 1700 }, boomers: { f: 92, v: .02, r: 5, w: "square", c: 700 },
@@ -80,7 +111,7 @@ const BODY = { Robot: { f: 300, v: .3, r: 6, w: "square", c: 1600 }, Vehicle: { 
 const PERSON = { f: 190, v: .12, r: 5.4, w: "triangle", c: 1700 };
 
 export function makeSound({ tune: where = "house", major = false } = {}) {
-  const AC = window.AudioContext || window.webkitAudioContext, outdoors = where === "yard", wet = where === "street", cave = where === "cavern", space = where === "ship", slow = wet || cave || space, BEAT = { street: .78, cavern: .95, ship: .9, house: .78 }[where] || .84, BAR = BEAT * (slow ? 4 : 3);
+  const AC = window.AudioContext || window.webkitAudioContext, outdoors = where === "yard", wet = where === "street", cave = where === "cavern", space = where === "ship", sea = where === "island", grid = where === "net", slow = wet || cave || space || sea || grid, BEAT = { street: .78, cavern: .95, ship: .9, net: .6, square: .54, island: .92, house: .78 }[where] || .84, BAR = BEAT * (slow ? 4 : 3);
   let c, out, music, fx, room, hum, humGain, humPan, noise, rain, on = true, next = 0, bar = 0, timer, talkEnd = 0;
   const S = {
     get on() { return on; }, get ctx() { return c; }, get out() { return out; },
@@ -91,7 +122,7 @@ export function makeSound({ tune: where = "house", major = false } = {}) {
       out = c.createGain(); out.gain.value = on ? 1 : 0; out.connect(limit);
       music = c.createGain(); music.gain.value = 0; music.gain.linearRampToValueAtTime(.55, c.currentTime + 4); music.connect(out); fx = c.createGain(); fx.gain.value = .8; fx.connect(out);
       const n = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; } // a stone hall
-      room = c.createConvolver(); room.buffer = ir; const tail = c.createGain(), soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3200; tail.gain.value = { house: .22, yard: .2, street: .4, bunker: .5, cavern: .8, ship: .45 }[where]; room.connect(soft).connect(tail).connect(out);
+      room = c.createConvolver(); room.buffer = ir; const tail = c.createGain(), soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3200; tail.gain.value = { house: .22, yard: .2, street: .4, bunker: .5, cavern: .8, ship: .45, net: .6, square: .25, island: .35 }[where]; room.connect(soft).connect(tail).connect(out);
       const send = c.createGain(); send.gain.value = .5; music.connect(send).connect(room); const sendFx = c.createGain(); sendFx.gain.value = .4; fx.connect(sendFx).connect(room);
       noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       hum = c.createOscillator(); hum.type = "sawtooth"; hum.frequency.value = 60; const hf = c.createBiquadFilter(); hf.type = "lowpass"; hf.frequency.value = 240; humGain = c.createGain(); humGain.gain.value = 0; humPan = c.createStereoPanner(); hum.connect(hf).connect(humGain).connect(humPan).connect(out); hum.start(); // the screens on the wall
@@ -100,6 +131,8 @@ export function makeSound({ tune: where = "house", major = false } = {}) {
       const bed = (type, f, vol, rate) => { const w = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); w.buffer = noise; w.loop = true; w.playbackRate.value = rate; l.type = type; l.frequency.value = f; g.gain.value = vol; w.connect(l).connect(g).connect(out); w.start(); };
       if (where === "house") bed("lowpass", 300, .035, .5); if (where === "bunker") bed("bandpass", 210, .05, .7); // the fire, and the air vents
       if (space) { bed("lowpass", 130, .06, .5); const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 55; g.gain.value = .014; o.connect(g).connect(out); o.start(); } // engines, a long way down
+      if (grid) bed("bandpass", 120, .05, .8); if (where === "square") bed("bandpass", 1500, .008, .9); // a hum, and the fountain
+      if (sea) { bed("lowpass", 420, .03, .4); bed("bandpass", 900, .006, .7); } // waves
       if (cave) { bed("lowpass", 180, .04, .45); for (const [f, v] of [[41.2, .022], [61.9, .012], [82.9, .007]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g).connect(out); o.start(); } } // a drone under the floor
       next = c.currentTime + .6; if (!ctx) { timer = setInterval(() => c.state === "running" && S.schedule(c.currentTime + 1.2), 250); if (c.state === "suspended") c.resume(); S.click(.9); }
     },
@@ -119,6 +152,8 @@ export function makeSound({ tune: where = "house", major = false } = {}) {
         else if (bar % 4 === 3) pluck(hz(chord[2] + 24), t + BEAT, .05, 2.4);
         if (outdoors) { const p = rand(-.7, .7), f = rand(3900, 4500), n = major ? 2 : 1; for (let k = 0; k < n; k++) for (let i = 0; i < 4; i++) tone(fx, f, t + k * 1.2 + .4 + i * .07, .05, .018, "sine", .008, 0, p); if (!major && bar % 3 === 1) bird(t + rand(0, 2)); } // crickets, and birds going to bed
         if (cave) for (let i = 0; i < 2; i++) drip(t + rand(0, BAR));
+        if (grid) for (let i = 0; i < 4; i++) tone(fx, hz(chord[i % 3] + 24), t + (i + .5) * BEAT, .05, .01, "square", .004, 0, i % 2 ? .5 : -.5); // data going by
+        if ((sea || where === "square") && !major && bar % 4 === 1) bird(t + rand(0, 2));
         if (space && bar % 2) for (const k of [0, .16]) tone(fx, pass % 2 ? 1320 : 1180, t + BEAT * 2.5 + k, .09, .012, "sine", .006, 0, bar % 4 === 1 ? -.5 : .5); // something on the bridge, checking in
         if (where === "house") for (let i = 0; i < 7; i++) hiss(t + rand(0, BAR), rand(.01, .03), rand(1400, 3600), rand(.03, .12), rand(-.3, .3)); // the fire crackles
         if (wet && !major) for (let i = 0; i < 5; i++) drip(t + rand(0, BAR));
