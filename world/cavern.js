@@ -49,7 +49,7 @@ const hemi = new THREE.HemisphereLight("#8fc4d6", "#1c3038", 1.15); scene.add(he
 const LIFE = { brainiac: { at: [9.4, .5], r: .8 }, ultron: { at: [5.6, .8], r: 1.05, speed: .8, job: "roam", range: 2.1 }, mother: { at: [-5.5, .9], r: .95 } }; let t_ = 0; const exhibits = cast.map((m, i) => m.kind === "Bodiless system" ? tower(m, t_++) : moveIn(scene, m, i, LIFE[m.id], .14)), live = makeLife(exhibits, open), red = new THREE.Color("#ff3b24"), amber = new THREE.Color("#ffb13d"), cool = new THREE.Color("#5ff0d0"); let beat = 0;
 return {
   exhibits, hw, solids, torch: .6, start: [.4, 4.9], tune: "cavern", camZ: [-3.2, 3.2], asleep: .3, pitch: .42, far: 1.8,
-  doors: [tunnel(-1, "bunker", "test bunker", "Test bunker", "#d9a52a"), tunnel(1, "house", "cosy house", "Stairs up", "#e8a25a")],
+  doors: [tunnel(-1, "ship", "spaceship", "Launch tube", "#6f9cff"), tunnel(1, "house", "cosy house", "Stairs up", "#e8a25a")],
   done: "You have met everyone down here. The red lights have all turned green. They would like you to find that reassuring.",
   free: (x, z) => open(x, z), nearest,
   update(dt, w) {

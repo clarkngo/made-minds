@@ -1,4 +1,4 @@
-// All of the sound in the five habitats is made here with Web Audio. There are no audio files.
+// All of the sound in every habitat is made here with Web Audio. There are no audio files.
 const hz = n => 440 * 2 ** ((n - 69) / 12), rand = (a, b) => a + Math.random() * (b - a);
 // Each bar: bass note, chord, melody for each beat (0 is a rest). Numbers are MIDI notes.
 // Test bunker: a music-box waltz in D minor, then the same kind of waltz with the worry gone.
@@ -46,7 +46,16 @@ const RISE = [
   [40, [56, 59, 64], [71, 0, 76, 0]], [45, [57, 61, 64], [73, 0, 0, 0]], [42, [57, 61, 66], [78, 0, 76, 0]], [35, [54, 59, 63], [75, 0, 0, 0]],
   [40, [56, 59, 64], [80, 0, 78, 76]], [45, [57, 61, 64], [73, 0, 76, 0]], [35, [54, 59, 64], [71, 0, 75, 0]], [40, [56, 59, 64], [76, 0, 0, 0]],
 ];
-const TUNES = { house: [DAY, LULLABY], yard: [DUSK, STARS], street: [RAIN, AFTER], bunker: [NIGHT, CLEAR], cavern: [DEEP, RISE] };
+// The spaceship: drifting, in four, in A. Then the same sky with the sun in it.
+const DRIFT = [
+  [45, [57, 61, 64, 68], [76, 0, 0, 73]], [47, [57, 62, 66], [0, 0, 74, 0]], [42, [57, 61, 66], [73, 0, 69, 0]], [40, [56, 59, 64], [71, 0, 0, 0]],
+  [38, [57, 61, 66], [78, 0, 76, 73]], [40, [56, 59, 64], [0, 71, 0, 0]], [42, [57, 61, 64], [76, 0, 0, 0]], [38, [57, 62, 66], [74, 0, 69, 0]],
+];
+const DAWN = [
+  [38, [57, 62, 66], [78, 0, 81, 0]], [45, [57, 61, 64], [76, 0, 73, 0]], [40, [56, 59, 64], [80, 0, 76, 0]], [42, [57, 61, 66], [78, 0, 0, 76]],
+  [38, [57, 61, 66], [73, 0, 78, 0]], [45, [57, 61, 64], [81, 0, 0, 80]], [40, [56, 59, 62], [76, 0, 74, 71]], [45, [57, 61, 64], [73, 0, 0, 0]],
+];
+const TUNES = { ship: [DRIFT, DAWN], house: [DAY, LULLABY], yard: [DUSK, STARS], street: [RAIN, AFTER], bunker: [NIGHT, CLEAR], cavern: [DEEP, RISE] };
 // How each mind sounds when it speaks. Anyone not listed gets a voice from their kind of body.
 //   f pitch in Hz, v how much it wanders, r syllables a second, w wave, c brightness in Hz
 const VOICE = {
@@ -59,6 +68,9 @@ const VOICE = {
   "roy-batty": { f: 112, v: .13, r: 4, w: "triangle", c: 1300 }, motoko: { f: 192, v: .06, r: 5, w: "triangle", c: 1600 }, data: { f: 136, v: .05, r: 6.2, w: "triangle", c: 1900 },
   connor: { f: 150, v: .08, r: 6.4, w: "triangle", c: 1700 }, vivy: { f: 294, v: .22, r: 4.2, w: "sine", c: 2600 }, joi: { f: 248, v: .18, r: 4.8, w: "sine", c: 2300 },
   rosey: { f: 262, v: .2, r: 6.4, w: "triangle", c: 1700 }, "c-3po": { f: 214, v: .24, r: 7.6, w: "square", c: 1300 }, marvin: { f: 104, v: .05, r: 3.2, w: "triangle", c: 800 }, tars: { f: 128, v: .07, r: 5.6, w: "sawtooth", c: 900 }, kitt: { f: 148, v: .08, r: 5.6, w: "sawtooth", c: 1100 },
+  "mu-th-ur": { f: 188, v: .02, r: 4.2, w: "square", c: 1000 }, gerty: { f: 124, v: .05, r: 4.4, w: "triangle", c: 1100 }, auto: { f: 104, v: .01, r: 4.6, w: "square", c: 820 }, eve: { f: 470, v: .4, r: 5, w: "sine", c: 2800, slide: 1 },
+  bender: { f: 138, v: .2, r: 6.4, w: "sawtooth", c: 1200 }, cortana: { f: 244, v: .16, r: 6.2, w: "triangle", c: 2200 }, "david-8": { f: 144, v: .07, r: 4.8, w: "triangle", c: 1600 }, bishop: { f: 128, v: .08, r: 4.8, w: "triangle", c: 1300 },
+  andy: { f: 158, v: .18, r: 5, w: "triangle", c: 1500 }, murderbot: { f: 152, v: .06, r: 6.8, w: "triangle", c: 1400 }, morrow: { f: 88, v: .07, r: 4.2, w: "sawtooth", c: 850 },
   sentinel: { f: 72, v: .03, r: 3.4, w: "sawtooth", c: 760 }, brainiac: { f: 112, v: .05, r: 4, w: "sawtooth", c: 1100 },
   glados: { f: 272, v: .16, r: 4.6, w: "square", c: 1500 }, joshua: { f: 120, v: .02, r: 4.6, w: "square", c: 900 }, "the-machine": { f: 176, v: .3, r: 4, w: "triangle", c: 1200 }, "red-queen": { f: 352, v: .06, r: 5, w: "sine", c: 2600 }, ultron: { f: 84, v: .16, r: 4.6, w: "sawtooth", c: 900 }, mother: { f: 208, v: .07, r: 4, w: "triangle", c: 1300 },
   maria: { f: 236, v: .22, r: 4.4, w: "triangle", c: 1900 }, gort: { f: 46, v: .01, r: 1.4, w: "sawtooth", c: 420 }, ash: { f: 146, v: .07, r: 5.2, w: "triangle", c: 1500 }, m3gan: { f: 330, v: .18, r: 6.2, w: "triangle", c: 2400 }, maddox: { f: 198, v: .05, r: 5.2, w: "triangle", c: 1700 }, boomers: { f: 92, v: .02, r: 5, w: "square", c: 700 },
@@ -68,7 +80,7 @@ const BODY = { Robot: { f: 300, v: .3, r: 6, w: "square", c: 1600 }, Vehicle: { 
 const PERSON = { f: 190, v: .12, r: 5.4, w: "triangle", c: 1700 };
 
 export function makeSound({ tune: where = "house", major = false } = {}) {
-  const AC = window.AudioContext || window.webkitAudioContext, outdoors = where === "yard", wet = where === "street", cave = where === "cavern", slow = wet || cave, BEAT = { street: .78, cavern: .95, house: .78 }[where] || .84, BAR = BEAT * (slow ? 4 : 3);
+  const AC = window.AudioContext || window.webkitAudioContext, outdoors = where === "yard", wet = where === "street", cave = where === "cavern", space = where === "ship", slow = wet || cave || space, BEAT = { street: .78, cavern: .95, ship: .9, house: .78 }[where] || .84, BAR = BEAT * (slow ? 4 : 3);
   let c, out, music, fx, room, hum, humGain, humPan, noise, rain, on = true, next = 0, bar = 0, timer, talkEnd = 0;
   const S = {
     get on() { return on; }, get ctx() { return c; }, get out() { return out; },
@@ -79,7 +91,7 @@ export function makeSound({ tune: where = "house", major = false } = {}) {
       out = c.createGain(); out.gain.value = on ? 1 : 0; out.connect(limit);
       music = c.createGain(); music.gain.value = 0; music.gain.linearRampToValueAtTime(.55, c.currentTime + 4); music.connect(out); fx = c.createGain(); fx.gain.value = .8; fx.connect(out);
       const n = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; } // a stone hall
-      room = c.createConvolver(); room.buffer = ir; const tail = c.createGain(), soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3200; tail.gain.value = { house: .22, yard: .2, street: .4, bunker: .5, cavern: .8 }[where]; room.connect(soft).connect(tail).connect(out);
+      room = c.createConvolver(); room.buffer = ir; const tail = c.createGain(), soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3200; tail.gain.value = { house: .22, yard: .2, street: .4, bunker: .5, cavern: .8, ship: .45 }[where]; room.connect(soft).connect(tail).connect(out);
       const send = c.createGain(); send.gain.value = .5; music.connect(send).connect(room); const sendFx = c.createGain(); sendFx.gain.value = .4; fx.connect(sendFx).connect(room);
       noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       hum = c.createOscillator(); hum.type = "sawtooth"; hum.frequency.value = 60; const hf = c.createBiquadFilter(); hf.type = "lowpass"; hf.frequency.value = 240; humGain = c.createGain(); humGain.gain.value = 0; humPan = c.createStereoPanner(); hum.connect(hf).connect(humGain).connect(humPan).connect(out); hum.start(); // the screens on the wall
@@ -87,6 +99,7 @@ export function makeSound({ tune: where = "house", major = false } = {}) {
       if (wet) { rain = c.createGain(); rain.gain.value = major ? 0 : 1; rain.connect(out); for (const [type, f, vol, rate] of [["highpass", 3800, .011, 1], ["bandpass", 900, .03, .83], ["lowpass", 260, .05, .61]]) { const w = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); w.buffer = noise; w.loop = true; w.playbackRate.value = rate; l.type = type; l.frequency.value = f; g.gain.value = vol; w.connect(l).connect(g).connect(rain); w.start(); } } // spray, patter and rumble
       const bed = (type, f, vol, rate) => { const w = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); w.buffer = noise; w.loop = true; w.playbackRate.value = rate; l.type = type; l.frequency.value = f; g.gain.value = vol; w.connect(l).connect(g).connect(out); w.start(); };
       if (where === "house") bed("lowpass", 300, .035, .5); if (where === "bunker") bed("bandpass", 210, .05, .7); // the fire, and the air vents
+      if (space) { bed("lowpass", 130, .06, .5); const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 55; g.gain.value = .014; o.connect(g).connect(out); o.start(); } // engines, a long way down
       if (cave) { bed("lowpass", 180, .04, .45); for (const [f, v] of [[41.2, .022], [61.9, .012], [82.9, .007]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g).connect(out); o.start(); } } // a drone under the floor
       next = c.currentTime + .6; if (!ctx) { timer = setInterval(() => c.state === "running" && S.schedule(c.currentTime + 1.2), 250); if (c.state === "suspended") c.resume(); S.click(.9); }
     },
@@ -106,6 +119,7 @@ export function makeSound({ tune: where = "house", major = false } = {}) {
         else if (bar % 4 === 3) pluck(hz(chord[2] + 24), t + BEAT, .05, 2.4);
         if (outdoors) { const p = rand(-.7, .7), f = rand(3900, 4500), n = major ? 2 : 1; for (let k = 0; k < n; k++) for (let i = 0; i < 4; i++) tone(fx, f, t + k * 1.2 + .4 + i * .07, .05, .018, "sine", .008, 0, p); if (!major && bar % 3 === 1) bird(t + rand(0, 2)); } // crickets, and birds going to bed
         if (cave) for (let i = 0; i < 2; i++) drip(t + rand(0, BAR));
+        if (space && bar % 2) for (const k of [0, .16]) tone(fx, pass % 2 ? 1320 : 1180, t + BEAT * 2.5 + k, .09, .012, "sine", .006, 0, bar % 4 === 1 ? -.5 : .5); // something on the bridge, checking in
         if (where === "house") for (let i = 0; i < 7; i++) hiss(t + rand(0, BAR), rand(.01, .03), rand(1400, 3600), rand(.03, .12), rand(-.3, .3)); // the fire crackles
         if (wet && !major) for (let i = 0; i < 5; i++) drip(t + rand(0, BAR));
         next += BAR; bar++;
