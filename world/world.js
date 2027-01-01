@@ -1,4 +1,4 @@
-// Walking, talking and the camera. Each place (house, yard, street, bunker, cavern) has its own file and builds its own scenery and residents.
+// Walking, talking and the camera. Each place (house, yard, street, bunker, cavern, ship) has its own file and builds its own scenery and residents.
 // Anyone in data/minds.js with `talk` lines lives in their `home`, or else in the house.
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -9,12 +9,13 @@ import { M, TINT, mat, mesh, rbox, screen } from "./kit.js";
 import { house } from "./house.js";
 import { bunker } from "./bunker.js";
 import { cavern } from "./cavern.js";
+import { ship } from "./ship.js";
 import { yard } from "./yard.js";
 import { street } from "./street.js";
 import { makeSound } from "./sound.js";
 
 const $ = id => document.getElementById(id), { clamp, lerp } = THREE.MathUtils;
-const PLACES = { house, yard, street, bunker, cavern }, NAMES = { house: "cosy house", yard: "scrapyard", street: "neon street", bunker: "test bunker", cavern: "server cavern" }, homeOf = m => m.home || "house", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), query = new URLSearchParams(location.search), param = query.get("at");
+const PLACES = { house, yard, street, bunker, cavern, ship }, NAMES = { house: "cosy house", yard: "scrapyard", street: "neon street", bunker: "test bunker", cavern: "server cavern", ship: "spaceship" }, homeOf = m => m.home || "house", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), query = new URLSearchParams(location.search), param = query.get("at");
 const here = asked ? homeOf(asked) : Object.hasOwn(PLACES, param) ? param : "house", cast = window.MINDS.filter(m => m.talk && homeOf(m) === here), groups = window.CLUSTERS, still = matchMedia("(prefers-reduced-motion: reduce)");
 const ASK = ["What would you do in the real world?", "Should people build you?", "What do you want?"];
 
@@ -118,7 +119,7 @@ canvas.addEventListener("pointerdown", e => { if (e.button) return; if (talking)
 canvas.addEventListener("pointermove", e => { if (held) { aim(e); walkTo(); } }); for (const n of ["pointerup", "pointercancel"]) canvas.addEventListener(n, () => { held = false; });
 
 /* ---- each frame ---- */
-const look = new THREE.Vector3(0, .8, 4); let time = 0, near = null, tick = 0;
+const look = new THREE.Vector3(you.x, .8, you.z); let time = 0, near = null, tick = 0;
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 function free(x, z) { return place.free(x, z) && !exhibits.some(e => !e.wall && Math.hypot(e.x - x, e.z - z) < e.r + .25); }
 function move(dx, dz) { let d = 0; if (!free(you.x, you.z) && place.free(you.x + dx, you.z + dz)) { you.x += dx; you.z += dz; return Math.hypot(dx, dz); } // standing in someone: step out
