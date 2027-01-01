@@ -1,6 +1,7 @@
 // Daily life outdoors: residents wander, follow a routine, and stop when you come close.
 import * as THREE from "three";
-const { lerp } = THREE.MathUtils;
+import { TINT, makeBody, pool } from "./kit.js";
+const { lerp, clamp } = THREE.MathUtils;
 // open(x, z, pad) says whether a spot is free of scenery. plan[job](e) gives the next place to go (or null),
 // arrive[job](e, w) runs on getting there and may return true to keep walking. Anyone without a plan roams.
 export function makeLife(exhibits, open, { plan = {}, arrive = {} } = {}) {
@@ -17,4 +18,15 @@ export function makeLife(exhibits, open, { plan = {}, arrive = {} } = {}) {
     }
     if (!going && (stop || e.wait > .5)) e.heading = null; e.pace = lerp(e.pace, going ? 1 : 0, 1 - Math.exp(-dt * 8)); e.stride += dt * L.speed * 6 * e.pace; e.root.position.set(e.x, Math.abs(Math.sin(e.stride)) * .035 * e.pace, e.z);
   };
+}
+// Where anyone can walk: a rectangle with round obstacles in it.
+export function makeGround(hw, near, far) {
+  const solids = [], open = (x, z, pad = .3) => Math.abs(x) < hw - .5 && z > far && z < near && !solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + pad);
+  const nearest = (x, z) => { x = clamp(x, -hw + .6, hw - .6); z = clamp(z, far + .1, near - .1); for (const s of solids) { const d = Math.hypot(x - s.x, z - s.z) || .01, n = s.r + .35; if (d < n) { x = s.x + (x - s.x) / d * n; z = s.z + (z - s.z) / d * n; } } return [x, z]; };
+  return { solids, solid: (x, z, r) => solids.push({ x, z, r }), open, nearest };
+}
+// Gives one person a body and a spot. L = { at, r, y height, job, speed, range, fixed }
+export function moveIn(scene, m, i, L = { at: [-9 + i * 3 % 18, 4.4], r: .9, speed: .8, job: "roam", range: 1.8 }, glow = .14) {
+  const root = new THREE.Group(); root.position.set(L.at[0], L.y || 0, L.at[1]); scene.add(root); const b = makeBody(m, root);
+  return { m, root, ...b, halo: pool(root, 0, 0, L.r * 1.9, TINT[window.CLUSTERS.of[m.id]], glow), x: L.at[0], z: L.at[1], r: L.r, reach: L.r + 1.65, turn: 0, life: L, fixed: L.fixed, heading: null, stride: 0, pace: 0, wait: i * .6 };
 }

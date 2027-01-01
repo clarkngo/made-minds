@@ -2,7 +2,7 @@
 // Residents potter about on their own and stop when you come close.
 import * as THREE from "three";
 import { makeLife } from "./life.js";
-import { M, TINT, box, makeBody, mat, mesh as put, paint, pool, rbox, scatter as spread, sign } from "./kit.js";
+import { M, TINT, box, makeBody, mat, mesh as put, paint, pool, post, rbox, scatter as spread, sign } from "./kit.js";
 
 export function yard(scene, cast) {
 const mesh = (g, m, x, y, z, parent = scene) => put(g, m, x, y, z, parent), groups = window.CLUSTERS, hw = 13, { lerp, clamp } = THREE.MathUtils;
@@ -40,9 +40,11 @@ solid(7.2, -6, 1.3); solid(9.3, -6.2, 1.3); leaves.push(...[-1.5, -.6, .9].map(x
 const BOOK = ["#a8433a", "#3f6f9a", "#d2a23f", "#4d7a50", "#7d5a96", "#d8cfb8"], books = []; for (const [x, z, n] of [[5.3, -3.9, 9], [5.75, -4.6, 5], [8.6, -3.7, 12], [8.9, -4.4, 6]]) { for (let i = 0; i < n; i++) books.push({ x: x + rnd(-.05, .05), y: .05 + i * .1, z: z + rnd(-.05, .05), ry: rnd(-.4, .4), c: pick(BOOK) }); solid(x, z, .3); } scatter(rbox(.52, .09, .38, .02), mat("#ffffff"), books);
 scatter(rbox(1, 1, 1, .07), mat("#ffffff", { roughness: .65, metalness: .2 }), blocks); scatter(new THREE.TorusGeometry(.38, .15, 8, 18), mat("#ffffff"), tyres); scatter(new THREE.IcosahedronGeometry(.62, 1), mat("#ffffff", { roughness: 1, flatShading: true }), leaves);
 
-/* ---- the museum's back door ---- */
-const house = new THREE.Group(); scene.add(house); mesh(box(6.4, 5, 4), M.wall, -11.2, 2.5, -6.1, house); mesh(box(6.7, .3, 4.3), M.low, -11.2, 5.05, -6.1, house); mesh(box(6.5, .8, 4.1), M.low, -11.2, .4, -6.1, house);
-const door = new THREE.Group(); scene.add(door); mesh(box(1.9, 2.9, .16), M.wood, -10.4, 1.45, -4.02, door); for (const k of [-.43, .43]) mesh(box(.8, 2.6, .16), M.low, -10.4 + k, 1.35, -3.98, door); for (const k of [-.1, .1]) mesh(new THREE.SphereGeometry(.06, 10, 8), M.brass, -10.4 + k, 1.3, -3.86, door); sign("Night museum", 2.5, door, -10.4, 3.4, -3.95);
+/* ---- the cosy house from outside, and the way to the street ---- */
+const home = new THREE.Group(), plank = mat("#e3cfa6"), roof = mat("#9a4a35"), sill = mat("#6f4a30"); scene.add(home); mesh(box(6.4, 4.2, 4), plank, -11.2, 2.1, -6.1, home); mesh(box(6.5, .6, 4.1), mat("#8d7a68"), -11.2, .3, -6.1, home); { const t = mesh(box(7.2, .3, 3.1), roof, -11.2, 5, -5.05, home); t.rotation.x = .62; const u = mesh(box(7.2, .3, 3.1), roof, -11.2, 5, -7.3, home); u.rotation.x = -.62; } mesh(box(.7, 1.6, .7), mat("#8a5a48"), -9.3, 5.9, -6.6, home);
+mesh(box(1.5, 1.3, .1), sill, -12.6, 2.1, -4.07, home); const pane = mesh(box(1.3, 1.1, .12), new THREE.MeshBasicMaterial({ color: "#ffd48a" }), -12.6, 2.1, -4.05, home); pane.castShadow = false; mesh(box(.06, 1.1, .14), sill, -12.6, 2.1, -4.03, home);
+const door = new THREE.Group(); scene.add(door); mesh(box(1.7, 2.8, .16), sill, -10.4, 1.4, -4.02, door); mesh(box(1.4, 2.6, .2), mat("#3f7f78"), -10.4, 1.3, -4, door); mesh(new THREE.SphereGeometry(.07, 10, 8), M.brass, -9.9, 1.25, -3.86, door); sign("Cosy house", 2.1, door, -10.4, 3.25, -3.95);
+const way = post(scene, 12.1, 5.2, "street", "neon street", "Neon street", "#ff4fa8");
 
 /* ---- light: a low sun, then bulbs and fireflies ---- */
 const hemi = new THREE.HemisphereLight("#ffe6d2", "#7d8560", 2); scene.add(hemi); const sun = new THREE.DirectionalLight("#ffca96", 2.6); sun.position.set(-12, 9, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 14, bottom: -14, near: 1, far: 50 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun);
@@ -77,7 +79,7 @@ const live = makeLife(exhibits, open, { plan: {
 const warm = new THREE.Color("#ffca96"), moonlit = new THREE.Color("#8fabff"), skyDay = new THREE.Color("#ffe6d2"), skyNight = new THREE.Color("#5f7cc0");
 return {
   exhibits, hw, solids, torch: .35, start: [-2.6, 4.4], tune: "yard", camZ: [-3.2, 3.2], asleep: 1, pitch: .4, far: 2.5,
-  doors: [{ to: "museum", label: "Go in to the night museum", x: -10.4, z: -3, root: door, top: 3 }],
+  doors: [{ to: "house", label: "Go in to the cosy house", x: -10.4, z: -3, root: door, top: 3 }, way],
   done: "You have met everyone out here. The fireflies came out to see who was talking.",
   free: (x, z) => open(x, z),
   nearest(x, z) { x = clamp(x, -hw + .6, hw - .6); z = clamp(z, -5.9, 6.5); if (x < -7.5 && z < -3.5) z = -3.5; for (const s of solids) { const d = Math.hypot(x - s.x, z - s.z) || .01, n = s.r + .35; if (d < n) { x = s.x + (x - s.x) / d * n; z = s.z + (z - s.z) / d * n; } } return [x, z]; },

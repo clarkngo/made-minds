@@ -1,19 +1,21 @@
-// Walking, talking and the camera. Each place (museum.js, yard.js, street.js) builds its own scenery and residents.
-// Anyone in data/minds.js with `talk` lines lives somewhere: in their `home`, or else in the museum.
+// Walking, talking and the camera. Each place (house, yard, street, bunker, cavern) has its own file and builds its own scenery and residents.
+// Anyone in data/minds.js with `talk` lines lives in their `home`, or else in the house.
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { M, TINT, mat, mesh, rbox, screen } from "./kit.js";
-import { museum } from "./museum.js";
+import { house } from "./house.js";
+import { bunker } from "./bunker.js";
+import { cavern } from "./cavern.js";
 import { yard } from "./yard.js";
 import { street } from "./street.js";
 import { makeSound } from "./sound.js";
 
 const $ = id => document.getElementById(id), { clamp, lerp } = THREE.MathUtils;
-const PLACES = { museum, yard, street }, NAMES = { museum: "night museum", yard: "scrapyard", street: "neon street" }, homeOf = m => m.home || "museum", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), param = new URLSearchParams(location.search).get("at");
-const here = asked ? homeOf(asked) : PLACES[param] ? param : "museum", cast = window.MINDS.filter(m => m.talk && homeOf(m) === here), groups = window.CLUSTERS, still = matchMedia("(prefers-reduced-motion: reduce)");
+const PLACES = { house, yard, street, bunker, cavern }, NAMES = { house: "cosy house", yard: "scrapyard", street: "neon street", bunker: "test bunker", cavern: "server cavern" }, homeOf = m => m.home || "house", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), query = new URLSearchParams(location.search), param = query.get("at");
+const here = asked ? homeOf(asked) : Object.hasOwn(PLACES, param) ? param : "house", cast = window.MINDS.filter(m => m.talk && homeOf(m) === here), groups = window.CLUSTERS, still = matchMedia("(prefers-reduced-motion: reduce)");
 const ASK = ["What would you do in the real world?", "Should people build you?", "What do you want?"];
 
 /* ---- renderer ---- */
@@ -50,6 +52,7 @@ const you = { x: place.start[0], z: place.start[1], dir: .25, idle: 0, walk: 0, 
 
 /* ---- talking ---- */
 let talking = null, ended = exhibits.every(e => e.met), morning = ended ? 1 : 0;
+{ const d = place.doors.find(d => d.to === query.get("from")); if (d) for (const a of [0, .5, -.5, 1, -1]) { const t = Math.atan2(-d.x, 3 - d.z) + a, x = d.x + Math.sin(t) * 2, z = d.z + Math.cos(t) * 2; if (place.free(x, z)) { you.x = x; you.z = z; break; } } } // come in by the door you used
 const button = (text, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = fn; return b; };
 const count = () => exhibits.filter(e => e.met).length, showMet = () => { $("met").textContent = `${count()} of ${exhibits.length} met`; };
 const sound = makeSound({ tune: place.tune, major: ended }), side = x => clamp((x - you.x) / 7, -.8, .8);
@@ -66,11 +69,11 @@ function bye() {
 }
 const spotOf = e => e.spot || (() => { // beside them, towards the front where there is room
   const d = e.r + .75; for (const a of [.75, -.75, .2, -.2, 1.4, -1.4, 2.4, -2.4, 3.1]) { const s = [e.x - Math.sin(a) * d, e.z + Math.cos(a) * d]; if (free(...s)) return s; } return [e.x, e.z + d]; })();
-const travel = d => { sound.door(); document.body.classList.add("leaving"); setTimeout(() => { location.href = "?at=" + d.to; }, 450); };
+const travel = d => { sound.door(); document.body.classList.add("leaving"); setTimeout(() => { location.href = "?at=" + d.to + "&from=" + here; }, 450); };
 const visit = e => { bye(); [you.x, you.z] = spotOf(e); you.goal = null; look.set(you.x, .8, you.z); talk(e); };
 const approach = e => { if (Math.hypot(e.x - you.x, e.z - you.z) < e.reach) return talk(e); you.goal = [...spotOf(e)]; you.then = e; you.stuck = 0; };
 $("l-items").append(...exhibits.map(e => { const b = button("", () => { $("list").close(); visit(e); }), n = document.createElement("b"), s = document.createElement("span"); n.textContent = e.m.name; s.textContent = e.m.from; b.append(n, s); return b; }));
-for (const k in PLACES) if (k !== here) $("l-items").append((() => { const b = button("", () => travel({ to: k })), n = document.createElement("b"); n.textContent = "Go to the " + NAMES[k]; b.append(n); b.dataset.place = k; return b; })());
+for (const k in PLACES) if (k !== here) $("l-items").append((() => { const b = button("", () => travel({ to: k })), n = document.createElement("b"); const all = window.MINDS.filter(m => m.talk && homeOf(m) === k), s = document.createElement("span"); n.textContent = "Go to the " + NAMES[k]; s.textContent = `${all.filter(m => store[m.id]).length} of ${all.length} met`; b.append(n, s); b.dataset.place = k; return b; })());
 $("listBtn").onclick = () => { bye(); [...$("l-items").children].slice(0, exhibits.length).forEach((b, i) => { b.lastChild.textContent = exhibits[i].m.from + (exhibits[i].met ? ", met" : ""); }); $("list").showModal(); }; $("listX").onclick = () => $("list").close();
 const use = n => n.to ? travel(n) : talk(n); $("tip").onclick = () => near && use(near);
 const savedSound = (() => { try { return localStorage.getItem("museum-sound"); } catch { return null; } })();
@@ -128,7 +131,7 @@ function update(dt) {
   for (const e of exhibits) {
     const dx = you.x - e.x, dz = you.z - e.z, d = Math.hypot(dx, dz), lit = d < 7 && (fx * -dx + fz * -dz) / (d || 1) > .9; if (!talking && d < e.reach && d < best) { best = d; near = e; }
     e.awake = lerp(e.awake, ended || d < 4.2 || lit ? 1 : e.met ? Math.max(.55, place.asleep) : place.asleep, ease(3)); if (e.awake > .7 && !e.up) { e.up = true; if (time > 1 && !ended) sound.wake(e.m, side(e.x)); } else if (e.awake < .6) e.up = false; e.hot = lerp(e.hot, talking === e ? 1 : 0, ease(5));
-    let face = 0; if (!e.wall) { face = e.heading != null ? e.heading : clamp(Math.atan2(dx, dz), -1, 1); if (e.heading == null && d > 6 && !ended) face = 0; e.turn = turnTo(e.turn, face, ease(e.heading != null ? 5 : 2.5)); const split = e.heading != null ? 1 : .55; e.split = lerp(e.split ?? split, split, ease(4)); e.body.rotation.y = e.turn * e.split; e.head.rotation.y = e.turn * (1 - e.split); e.head.rotation.x = lerp(.16, -.14, e.awake); const b = still.matches ? 0 : Math.sin(time * 1.6 + e.i * 2); e.arms.forEach((a, n) => { a.rotation.x = b * .05 - (talking === e && n ? .9 + Math.sin(time * 5) * .12 : 0) * e.hot; }); if (e.p) e.p.material.opacity = .05 + .2 * e.awake; if (e.heading != null || e.stride) { e.legs.forEach((l, n) => { l.rotation.x = Math.sin((e.stride || 0) + n * Math.PI) * .45 * (e.pace || 0); }); } }
+    let face = 0; if (!e.wall) { face = e.fixed ? 0 : e.heading != null ? e.heading : clamp(Math.atan2(dx, dz), -1, 1); if (e.heading == null && d > 6 && !ended) face = 0; e.turn = turnTo(e.turn, face, ease(e.heading != null ? 5 : 2.5)); const split = e.heading != null ? 1 : .55; e.split = lerp(e.split ?? split, split, ease(4)); e.body.rotation.y = e.turn * e.split; e.head.rotation.y = e.turn * (1 - e.split); e.head.rotation.x = lerp(.16, -.14, e.awake); const b = still.matches ? 0 : Math.sin(time * 1.6 + e.i * 2); e.arms.forEach((a, n) => { a.rotation.x = b * .05 - (talking === e && n ? .9 + Math.sin(time * 5) * .12 : 0) * e.hot; }); if (e.p) e.p.material.opacity = .05 + .2 * e.awake; if (e.heading != null || e.stride) { e.legs.forEach((l, n) => { l.rotation.x = Math.sin((e.stride || 0) + n * Math.PI) * .45 * (e.pace || 0); }); } }
     if (!e.wall) e.root.visible = !(talking && talking !== e && e.z > talking.z + .8 && Math.abs(e.x - talking.x) < (talking.wall ? 3.4 : 2.6)); // clear the view of whoever is talking
     const seen = e.awake > .2; let tx = clamp(dx / 3.5 - (e.wall ? 0 : Math.sin(e.turn)), -1, 1), ty = e.wall ? clamp(.25 + (4 - d) * .2, 0, .9) : .2; e.gx = lerp(e.gx, seen ? tx : 0, ease(6)); e.gy = lerp(e.gy, seen ? ty : .5, ease(6));
     if (e.l) e.l.intensity = e.awake * 9 + e.hot * 5;
@@ -145,5 +148,6 @@ const cam = { d: 14, p: place.pitch }; let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); composer.render(); requestAnimationFrame(frame); }
 if (matchMedia("(pointer: coarse)").matches || innerWidth < 560) $("hint").textContent = "Tap the floor to walk. Tap someone to talk.";
 resize(); showMet(); const start = exhibits.find(e => "#" + e.m.id === location.hash); if (start) visit(start);
+addEventListener("hashchange", () => location.reload());
 window.WORLD = { route, here, place, free, sound, you, exhibits, visit, bye, approach, get talking() { return talking; }, get near() { return near; }, step(s) { for (let i = 0; i < s * 30; i++) update(1 / 30); composer.render(); } }; $("fail").hidden = true;
 requestAnimationFrame(frame);

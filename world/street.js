@@ -1,7 +1,7 @@
 // The neon street: a wet city block at night for almost people. It rains until you have met everyone.
 import * as THREE from "three";
 import { makeLife } from "./life.js";
-import { M, TINT, box, glowTex, makeBody, mat, mesh as put, paint, pool, rbox, scatter, screen, sign } from "./kit.js";
+import { M, TINT, box, glowTex, makeBody, mat, mesh as put, paint, pool, post, rbox, screen, sign } from "./kit.js";
 
 export function street(scene, cast) {
 const mesh = (g, m, x, y, z, parent = scene) => put(g, m, x, y, z, parent), groups = window.CLUSTERS, hw = 13, { lerp, clamp } = THREE.MathUtils;
@@ -44,8 +44,10 @@ mesh(new THREE.CylinderGeometry(.02, .02, 1.35, 8), M.steel, 4.45, .9, -3.3); me
 // under the big screen: a shutter and two vending machines
 mesh(box(2.6, 1.5, .1), mat("#55577a", { metalness: .4, roughness: .5 }), 0, .8, FRONT + .25); for (let i = 0; i < 7; i++) mesh(box(2.6, .03, .05), M.dark, 0, .2 + i * .21, FRONT + .31); for (const [x, c] of [[-2.15, CYAN], [2.2, RED]]) { mesh(rbox(.95, 1.9, .7, .06), mat(c === CYAN ? "#d9e6ee" : "#b8332f"), x, .98, FRONT + .6); mesh(box(.72, .95, .04), lit(c === CYAN ? "#bff4ff" : "#ffd9c0", 1.05), x, 1.3, FRONT + .96).castShadow = false; for (let i = 0; i < 12; i++) mesh(box(.09, .2, .03), lit(pick([PINK, AMBER, GREEN, VIOLET, RED]), .8), x - .26 + (i % 4) * .175, 1.02 + Math.floor(i / 4) * .29, FRONT + .99).castShadow = false; streak(x, c, .3, .7, 6); solid(x, FRONT + .6, .6); }
 
-/* ---- the museum's side door, a taxi, lamps and cables ---- */
-mesh(box(6.4, 5.4, 4), M.wall, 11.2, 2.7, -6.1); mesh(box(6.7, .3, 4.3), M.low, 11.2, 5.45, -6.1); mesh(box(6.5, .8, 4.1), M.low, 11.2, .4, -6.1); const door = new THREE.Group(); scene.add(door); mesh(box(1.9, 2.9, .16), M.wood, 10.4, 1.45, -4.02, door); for (const k of [-.43, .43]) mesh(box(.8, 2.6, .16), M.low, 10.4 + k, 1.35, -3.98, door); for (const k of [-.1, .1]) mesh(new THREE.SphereGeometry(.06, 10, 8), M.brass, 10.4 + k, 1.3, -3.86, door); sign("Night museum", 2.5, door, 10.4, 3.4, -3.95);
+/* ---- the bunker door, the way to the scrapyard, a taxi, lamps and cables ---- */
+const concrete = mat("#6f7683"), lip = mat("#4c525f"); mesh(box(6.4, 5.4, 4), concrete, 11.2, 2.7, -6.1); mesh(box(6.8, .5, 4.4), lip, 11.2, 5.5, -6.1); for (const y of [1.8, 3.6]) mesh(box(6.45, .05, 4.05), lip, 11.2, y, -6.1);
+const door = new THREE.Group(); scene.add(door); mesh(box(2.3, 3.1, .2), mat("#d9a52a"), 10.4, 1.55, -4.03, door); mesh(box(1.9, 2.8, .24), mat("#59626f", { metalness: .5, roughness: .4 }), 10.4, 1.4, -4, door); { const h = mesh(new THREE.TorusGeometry(.34, .06, 10, 28), M.steel, 10.4, 1.5, -3.84, door); mesh(box(.68, .07, .06), M.steel, 10.4, 1.5, -3.84, door); mesh(box(.07, .68, .06), M.steel, 10.4, 1.5, -3.84, door); h.castShadow = false; } sign("Test bunker", 2.3, door, 10.4, 3.65, -3.95); mesh(new THREE.SphereGeometry(.13, 14, 10), lit(RED, 2), 12, 3.65, -4, door).castShadow = false;
+const way = post(scene, -12.2, .2, "yard", "scrapyard", "Scrapyard", "#ff9a4a");
 { const g = new THREE.Group(); g.position.set(9.3, 0, 5.3); g.rotation.y = .06; scene.add(g); const y = mat("#e0a52e", { roughness: .35 }); mesh(rbox(3.9, .62, 1.6, .2), y, 0, .58, 0, g); mesh(rbox(2.1, .6, 1.4, .22), mat("#20283c", { roughness: .2 }), -.15, 1.08, 0, g); mesh(rbox(1.9, .1, 1.3, .05), y, -.15, 1.38, 0, g); mesh(rbox(.6, .2, .26, .05), lit("#fff0c0", 1.3), -.15, 1.53, 0, g); for (const x of [-1.2, 1.2]) for (const z of [-.72, .72]) mesh(new THREE.CylinderGeometry(.34, .34, .22, 20), M.dark, x, .34, z, g).rotation.x = Math.PI / 2; for (const z of [-.5, .5]) { mesh(rbox(.06, .16, .3, .02), lit("#fff2cf", 2), -1.95, .62, z, g); mesh(rbox(.06, .14, .3, .02), lit(RED, 1.7), 1.95, .64, z, g); } for (const x of [8, 9.3, 10.6]) solid(x, 5.3, .95); const beam = streak(6, "#ffe0a0", .3, 1.9, 1.9, 5.4); beam.scale.x = 1.1; }
 const lamps = []; for (const [x, z, c, i] of [[-7.7, -3.55, AMBER, 26], [2.9, -3.55, CYAN, 22]]) { mesh(new THREE.CylinderGeometry(.05, .08, 4.4, 10), M.dark, x, 2.2, z); mesh(box(.1, .1, 1), M.dark, x, 4.4, z + .45); mesh(rbox(.3, .1, .6, .04), lit(c, 2), x, 4.33, z + .8).castShadow = false; solid(x, z, .16); lamps.push([x, 4, z + .9, c, i]); }
 lamps.push([-10.5, 2.5, -3.9, AMBER, 20], [-5.2, 2.5, -3.6, PINK, 11], [5.2, 3.2, -3.2, CYAN, 20], [0, 3, -3.4, "#d05aff", 16], [8.4, 2.6, 2.6, VIOLET, 7]); for (const l of lamps) { l.light = new THREE.PointLight(l[3], l[4], 10, 1.5); l.light.position.set(l[0], l[1], l[2]); scene.add(l.light); }
@@ -62,9 +64,10 @@ const walkers = Array.from({ length: 7 }, (_, i) => { const g = new THREE.Group(
 /* ---- residents ---- */
 const LIFE = {
   chi: { at: [-5.2, -4.1], r: .7, back: true }, ava: { at: [-9.6, 4.6], r: .75 }, vivy: { at: [5.2, -3.9], r: 1.3, y: .24, size: .7 },
-  data: { at: [-4.6, 1.6], r: .75, speed: .9, job: "roam", range: 2.4 }, connor: { at: [1.4, -1.6], r: .75, speed: 1.2, job: "beat" }, "roy-batty": { at: [8.2, .2], r: .8, speed: .55, job: "roam", range: 1.7 }, motoko: { at: [5.3, 4], r: .75 },
+  data: { at: [-4.6, 1.6], r: .75, speed: .9, job: "roam", range: 2.4 }, connor: { at: [1.4, -1.6], r: .75, speed: 1.2, job: "beat" }, "roy-batty": { at: [8.8, 1.5], r: .8, speed: .55, job: "roam", range: 1.7 }, motoko: { at: [5.3, 4], r: .75 },
 };
 const exhibits = cast.map((m, i) => {
+  if (m.id === "samantha") { const x = 8.1, z = -3.5, root = new THREE.Group(); root.position.set(x, 1.85, z); scene.add(root); mesh(rbox(1.7, 3.6, .7, .1), mat("#c9402f", { roughness: .4 }), 0, 0, -.4, root); mesh(rbox(1.5, 1, .1, .05), M.dark, 0, .7, -.04, root); const s = screen(m, 1.4, root, .03); root.children.at(-1).position.y = .7; mesh(rbox(.16, .5, .14, .05), M.dark, .5, -.35, .02, root); solid(x, z - .4, .8); streak(x, "#ff6a4a", .3, .8, 6); return { m, root, s, x, z: z + .1, wall: true, r: .5, reach: 2.7, top: 1.5, back: -1.2, spot: [x - .8, z + 1.9] }; } // a phone kiosk
   if (m.kind === "Bodiless system") { const x = 0, y = 3.5, root = new THREE.Group(); root.position.set(x, y, FRONT + .5); scene.add(root); mesh(rbox(4.5, 2.95, .2, .1), M.dark, 0, 0, 0, root); const e = mesh(rbox(4.62, 3.07, .12, .1), lit("#d05aff", 1.5), 0, 0, -.05, root); e.castShadow = false; const s = screen(m, 4.3, root, .12); streak(x, "#c04fe8", .55, 2.2, 10); return { m, root, s, x, z: FRONT + .5, wall: true, r: .5, reach: 3.2, top: 1.5, look: 2.15, back: 2.6, spot: [x + 1.1, FRONT + 2.9] }; }
   const L = LIFE[m.id] || { at: [-11 + i * 3 % 20, 3.6], r: .75, speed: .8, job: "roam", range: 1.8 }, root = new THREE.Group(); root.position.set(L.at[0], L.y || 0, L.at[1]); scene.add(root); const b = makeBody(m, root);
   return { m, root, ...b, halo: pool(root, 0, 0, L.r * 1.9, TINT[groups.of[m.id]], .16), x: L.at[0], z: L.at[1], r: L.r, reach: L.r + 1.65, turn: 0, life: L, heading: null, stride: 0, pace: 0, wait: i * .6 };
@@ -78,7 +81,7 @@ const open = (x, z, pad = .3) => Math.abs(x) < hw - .5 && z > FRONT + 1.2 && z <
 const live = makeLife(exhibits, open, { plan: { beat(e) { e.leg = !e.leg; return e.leg ? [-1.6, -1.7] : [3.4, -1.5]; } }, arrive: { beat(e) { e.wait = 4.5; } } });
 return {
   exhibits, hw, solids, torch: .3, start: [1, 4.6], tune: "street", camZ: [-3.2, 3.2], asleep: 1, pitch: .38, far: 2.5,
-  doors: [{ to: "museum", label: "Go in to the night museum", x: 10.4, z: -3, root: door, top: 3 }],
+  doors: [{ to: "bunker", label: "Go in to the test bunker", x: 10.4, z: -3, root: door, top: 3 }, way],
   done: "You have met everyone on this street. The rain has stopped, and nobody is in a hurry to go home.",
   free: (x, z) => open(x, z),
   nearest(x, z) { x = clamp(x, -hw + .6, hw - .6); z = clamp(z, FRONT + 1.3, 6.5); if (x > 7.5 && z < -3.5) z = -3.5; for (const s of solids) { const d = Math.hypot(x - s.x, z - s.z) || .01, n = s.r + .35; if (d < n) { x = s.x + (x - s.x) / d * n; z = s.z + (z - s.z) / d * n; } } return [x, z]; },
