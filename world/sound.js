@@ -1,0 +1,90 @@
+// All of the museum's sound is made here with Web Audio. There are no audio files.
+// Music: a slow music-box waltz in D minor that turns to D major when morning comes.
+const hz = n => 440 * 2 ** ((n - 69) / 12), rand = (a, b) => a + Math.random() * (b - a);
+const BEAT = .84, BAR = BEAT * 3;
+// Each bar: bass note, chord, melody for the three beats (0 is a rest). Numbers are MIDI notes.
+const NIGHT = [
+  [38, [57, 60, 64], [81, 0, 77]], [34, [58, 62, 65], [74, 77, 81]], [43, [58, 62, 65], [82, 0, 79]], [45, [57, 62, 64], [76, 0, 0]],
+  [38, [57, 60, 65], [77, 0, 74]], [41, [57, 60, 64], [72, 76, 77]], [34, [58, 62, 65], [77, 74, 70]], [45, [55, 61, 64], [73, 0, 0]],
+];
+const DAY = [
+  [38, [57, 61, 66], [81, 0, 78]], [43, [59, 62, 66], [74, 79, 83]], [40, [55, 59, 66], [83, 0, 79]], [45, [57, 62, 64], [76, 0, 81]],
+  [35, [57, 62, 66], [78, 0, 74]], [43, [59, 62, 66], [71, 74, 79]], [40, [55, 59, 62], [76, 79, 78]], [45, [55, 61, 64], [76, 0, 0]],
+];
+// How each mind sounds when it speaks. Anyone not listed gets a voice from their kind of body.
+//   f pitch in Hz, v how much it wanders, r syllables a second, w wave, c brightness in Hz
+const VOICE = {
+  "hal-9000": { f: 118, v: .03, r: 4, w: "sine", c: 900 }, skynet: { f: 62, v: .02, r: 7, w: "sawtooth", c: 620 },
+  jarvis: { f: 156, v: .1, r: 6.5, w: "triangle", c: 1700 }, samantha: { f: 232, v: .2, r: 6, w: "triangle", c: 2100 },
+  "t-800": { f: 82, v: .04, r: 4.2, w: "sawtooth", c: 760 }, baymax: { f: 142, v: .05, r: 3.6, w: "sine", c: 1200 },
+  "wall-e": { f: 430, v: .6, r: 5, w: "square", c: 1500, slide: 1 }, tachikoma: { f: 560, v: .35, r: 9.5, w: "square", c: 2300 },
+  ava: { f: 218, v: .1, r: 5, w: "triangle", c: 1800 }, chi: { f: 340, v: .14, r: 4.4, w: "sine", c: 2400 },
+};
+const BODY = { Robot: { f: 300, v: .3, r: 6, w: "square", c: 1600 }, Vehicle: { f: 380, v: .3, r: 7, w: "square", c: 1800 }, "Bodiless system": { f: 130, v: .06, r: 5, w: "triangle", c: 1300 } };
+const PERSON = { f: 190, v: .12, r: 5.4, w: "triangle", c: 1700 };
+
+export function makeSound(AC = window.AudioContext || window.webkitAudioContext) {
+  let c, out, music, fx, room, hum, humGain, humPan, noise, on = true, next = 0, bar = 0, major = false, timer, talkEnd = 0;
+  const S = {
+    get on() { return on; }, get ctx() { return c; }, get out() { return out; },
+    // Browsers only allow sound after a click or key press, so this runs on the first one.
+    start(ctx) {
+      if (c || (!AC && !ctx)) return; c = ctx || new AC();
+      const limit = c.createDynamicsCompressor(); limit.threshold.value = -12; limit.ratio.value = 8; limit.attack.value = .004; limit.connect(c.destination);
+      out = c.createGain(); out.gain.value = on ? 1 : 0; out.connect(limit);
+      music = c.createGain(); music.gain.value = 0; music.gain.linearRampToValueAtTime(.55, c.currentTime + 4); music.connect(out); fx = c.createGain(); fx.gain.value = .8; fx.connect(out);
+      const n = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; } // a stone hall
+      room = c.createConvolver(); room.buffer = ir; const wet = c.createGain(), soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3200; wet.gain.value = .5; room.connect(soft).connect(wet).connect(out);
+      const send = c.createGain(); send.gain.value = .5; music.connect(send).connect(room); const sendFx = c.createGain(); sendFx.gain.value = .4; fx.connect(sendFx).connect(room);
+      noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      hum = c.createOscillator(); hum.type = "sawtooth"; hum.frequency.value = 60; const hf = c.createBiquadFilter(); hf.type = "lowpass"; hf.frequency.value = 240; humGain = c.createGain(); humGain.gain.value = 0; humPan = c.createStereoPanner(); hum.connect(hf).connect(humGain).connect(humPan).connect(out); hum.start(); // the screens on the wall
+      next = c.currentTime + .6; if (!ctx) { timer = setInterval(() => c.state === "running" && S.schedule(c.currentTime + 1.2), 250); if (c.state === "suspended") c.resume(); S.click(.9); }
+    },
+    toggle(v = !on) { on = v; if (!c) return; out.gain.cancelScheduledValues(c.currentTime); out.gain.setTargetAtTime(on ? 1 : 0, c.currentTime, .08); },
+    pause(v) { if (c) v ? c.suspend() : c.resume(); },
+
+    /* ---- music ---- */
+    schedule(until) {
+      if (next < c.currentTime - 1) next = c.currentTime + .1; // after a pause, pick up from here
+      while (next < until) {
+        const pass = Math.floor(bar / 8) % 4, [bass, chord, tune] = (major ? DAY : NIGHT)[bar % 8], t = next;
+        tone(music, hz(bass), t, BAR * 1.1, .2, "sine", .06); tone(music, hz(bass + 12), t, BAR * .8, .035, "triangle", .05);
+        chord.forEach((n, i) => pad(hz(n), t + i * .05, BAR * 1.15, .024));
+        for (const b of [1, 2]) chord.slice(1).forEach(n => pluck(hz(n + 12), t + b * BEAT + rand(0, .02), .03, .5));
+        // Four passes: the tune, the tune with echoes, a rest, then the tune an octave up.
+        if (pass !== 2) tune.forEach((n, b) => { if (!n) return; const up = pass === 3 && n < 80 ? 12 : 0, at = t + b * BEAT + rand(0, .025); pluck(hz(n + up), at, .13, 2.1); if (pass === 1) pluck(hz(n + 12), at + BEAT / 2, .03, 1.4); });
+        else if (bar % 4 === 3) pluck(hz(chord[2] + 24), t + BEAT, .05, 2.4);
+        next += BAR; bar++;
+      }
+    },
+    morning() { major = true; bar = Math.ceil(bar / 8) * 8; if (!c) return; const t = c.currentTime; [62, 66, 69, 74, 78].forEach((n, i) => pluck(hz(n), t + i * .22, .16, 3.2, fx)); for (let i = 0; i < 9; i++) bird(t + 2 + i * rand(.7, 1.3)); },
+
+    /* ---- effects ---- */
+    step(pan = 0) { if (c) { hiss(c.currentTime, .05, rand(900, 1500), .42, pan); tone(fx, rand(85, 105), c.currentTime, .09, .32, "sine", .004, 50); } },
+    click(v = 1) { if (c) { hiss(c.currentTime, .018, 3200, .25 * v, 0); hiss(c.currentTime + .05, .014, 2200, .16 * v, 0); } },
+    wake(m, pan = 0) { if (!c) return; const v = voice(m), t = c.currentTime, b = 72 + Math.round(12 * Math.log2(v.f / 260)) % 12; [b, b + 7].forEach((n, i) => tone(fx, hz(n), t + i * .1, .5, .12, "sine", .02, 0, pan)); hiss(t, .25, 500, .1, pan); },
+    bye() { if (c) { S.hush(); tone(fx, 392, c.currentTime, .22, .11, "sine", .01); tone(fx, 294, c.currentTime + .1, .35, .11, "sine", .01); } },
+    hush() { if (talkEnd > c.currentTime && S.say.g) S.say.g.gain.setTargetAtTime(0, c.currentTime, .03); music.gain.cancelScheduledValues(c.currentTime); music.gain.setTargetAtTime(.55, c.currentTime, .9); },
+    say(m, line, pan = 0) { // murmured syllables that follow the words on screen
+      if (!c) return; S.hush(); const v = voice(m), g = S.say.g = c.createGain(); g.connect(fx); let t = c.currentTime + .12;
+      const stop = t + 3.6; // trail off: nobody reads as slowly as HAL speaks
+      for (const w of line.split(" ").slice(0, 12)) {
+        if (t > stop) break;
+        for (let k = Math.min(2, Math.ceil(w.replace(/\W/g, "").length / 3)); k > 0; k--) { const f = v.f * (1 + rand(-v.v, v.v)), d = .8 / v.r; speak(g, f, t, d, v, pan); t += 1 / v.r; }
+        t += /[.?!]$/.test(w) ? .28 : /,$/.test(w) ? .14 : .03;
+      }
+      talkEnd = t; music.gain.cancelScheduledValues(c.currentTime); music.gain.setTargetAtTime(.24, c.currentTime, .25); music.gain.setTargetAtTime(.55, t + .3, 1.2); return t - c.currentTime;
+    },
+    near(level, pan) { if (c) { humGain.gain.setTargetAtTime(level * .05, c.currentTime, .2); humPan.pan.setTargetAtTime(pan, c.currentTime, .2); } },
+  };
+  const voice = m => VOICE[m.id] || BODY[m.kind] || PERSON;
+  const place = (to, pan) => { if (!pan) return to; const p = c.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, pan)); p.connect(to); return p; };
+  function env(g, t, attack, dur, vol) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + Math.max(attack + .01, dur)); }
+  function tone(to, f, t, dur, vol, type, attack, slideTo = 0, pan = 0) { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur); env(g, t, attack, dur, vol); o.connect(g).connect(place(to, pan)); o.start(t); o.stop(t + dur + .05); }
+  function pluck(f, t, vol, dur, to = music) { tone(to, f, t, dur, vol, "sine", .004); tone(to, f * 3.01, t, dur * .35, vol * .22, "sine", .002); tone(to, f * 6.2, t, .09, vol * .1, "sine", .001); } // a music-box tooth
+  function pad(f, t, dur, vol) { for (const k of [-4, 5]) { const o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); o.type = "triangle"; o.frequency.value = f; o.detune.value = k; l.type = "lowpass"; l.frequency.value = 900; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .4); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(l).connect(g).connect(music); o.start(t); o.stop(t + dur + .05); } }
+  function hiss(t, dur, f, vol, pan) { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; b.type = "bandpass"; b.frequency.value = f; b.Q.value = .9; env(g, t, .002, dur, vol); s.connect(b).connect(g).connect(place(fx, pan)); s.start(t, rand(0, .7), dur + .05); }
+  function speak(to, f, t, d, v, pan) { const o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(), loud = { sine: .15, triangle: .15, sawtooth: .13, square: .1 }[v.w]; o.type = v.w; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (v.slide ? rand(.6, 1.7) : rand(.94, 1.05)), t + d); l.type = "lowpass"; l.Q.value = 3; l.frequency.setValueAtTime(v.c * .5, t); l.frequency.linearRampToValueAtTime(v.c * rand(.8, 1.2), t + d * .4); l.frequency.linearRampToValueAtTime(v.c * .4, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + d * .2); g.gain.linearRampToValueAtTime(0, t + d); o.connect(l).connect(g).connect(place(to, pan)); o.start(t); o.stop(t + d + .02); }
+  function bird(t) { const f = rand(2300, 3400), p = rand(-.7, .7); for (let i = 0; i < 3; i++) tone(fx, f * rand(.95, 1.1), t + i * .11, .09, .022, "sine", .01, f * rand(1.15, 1.35), p); }
+  return S;
+}

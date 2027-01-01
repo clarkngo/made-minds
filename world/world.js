@@ -6,6 +6,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { makeSound } from "./sound.js";
 
 const $ = id => document.getElementById(id), { clamp, lerp } = THREE.MathUtils;
 const cast = window.MINDS.filter(m => m.talk), groups = window.CLUSTERS, still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -109,22 +110,28 @@ const you = { x: 0, z: 5.3, dir: Math.PI, walk: 0, goal: null, root: new THREE.G
 let talking = null, ended = false, morning = 0;
 const button = (text, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = fn; return b; };
 const count = () => exhibits.filter(e => e.met).length, showMet = () => { $("met").textContent = `${count()} of ${exhibits.length} met`; };
-function say(line) { $("t-line").textContent = line; }
+const sound = makeSound(), side = x => clamp((x - you.x) / 7, -.8, .8);
+function say(line) { $("t-line").textContent = line; if (talking) sound.say(talking.m, line, side(talking.x)); }
 function talk(e) {
   talking = e; you.goal = null; you.then = null; e.met = true; showMet(); $("talk").hidden = false; $("tip").hidden = true; $("hint").style.opacity = 0;
   $("talk").style.setProperty("--c", `var(--k${groups.of[e.m.id]})`); $("t-name").textContent = e.m.name; $("t-from").textContent = `${e.m.from}, ${e.m.year}`; say(e.m.talk[0]);
-  const list = $("t-ask"); list.replaceChildren(...ASK.map((q, i) => { const b = button(q, () => { say(e.m.talk[i + 1]); e.asked.add(i); b.className = "done"; }); if (e.asked.has(i)) b.className = "done"; return b; }));
+  const list = $("t-ask"); list.replaceChildren(...ASK.map((q, i) => { const b = button(q, () => { sound.click(.5); say(e.m.talk[i + 1]); e.asked.add(i); b.className = "done"; }); if (e.asked.has(i)) b.className = "done"; return b; }));
   const full = document.createElement("a"); full.href = "../#" + e.m.id; full.textContent = "Read their entry"; list.append(full, button("Goodbye", bye)); $("t-name").focus({ preventScroll: true }); you.dir = Math.atan2(e.x - you.x, e.z - you.z);
 }
 function bye() {
-  if (!talking) return; talking = null; $("talk").hidden = true; document.activeElement?.blur();
-  if (!ended && count() === exhibits.length) { ended = true; $("hint").textContent = "You have met everyone. The sun is coming up, and they are all watching you."; $("hint").style.opacity = 1; setTimeout(() => { $("hint").style.opacity = 0; }, 9000); }
+  if (!talking) return; talking = null; sound.bye(); $("talk").hidden = true; document.activeElement?.blur();
+  if (!ended && count() === exhibits.length) { ended = true; sound.morning(); $("hint").textContent = "You have met everyone. The sun is coming up, and they are all watching you."; $("hint").style.opacity = 1; setTimeout(() => { $("hint").style.opacity = 0; }, 9000); }
 }
 const visit = e => { bye(); [you.x, you.z] = e.spot; you.goal = null; look.set(you.x, .8, you.z); talk(e); };
 const approach = e => { if (Math.hypot(e.x - you.x, e.z - you.z) < e.reach) return talk(e); you.goal = [...e.spot]; you.then = e; you.stuck = 0; };
 $("l-items").append(...exhibits.map(e => { const b = button("", () => { $("list").close(); visit(e); }), n = document.createElement("b"), s = document.createElement("span"); n.textContent = e.m.name; s.textContent = e.m.from; b.append(n, s); return b; }));
 $("listBtn").onclick = () => { bye(); [...$("l-items").children].forEach((b, i) => { b.lastChild.textContent = exhibits[i].m.from + (exhibits[i].met ? ", met" : ""); }); $("list").showModal(); }; $("listX").onclick = () => $("list").close();
 $("tip").onclick = () => near && talk(near);
+const savedSound = (() => { try { return localStorage.getItem("museum-sound"); } catch { return null; } })();
+$("sound").checked = savedSound !== "off"; sound.toggle($("sound").checked);
+$("sound").onchange = e => { sound.start(); sound.toggle(e.target.checked); try { localStorage.setItem("museum-sound", e.target.checked ? "on" : "off"); } catch {} };
+for (const n of ["pointerup", "keydown"]) addEventListener(n, () => { if (sound.on) sound.start(); }, { capture: true });
+document.addEventListener("visibilitychange", () => sound.pause(document.hidden));
 $("pixel").onchange = e => { pixel = e.target.checked; resize(); };
 
 /* ---- input: keys, or point at where to go ---- */
@@ -154,20 +161,21 @@ function update(dt) {
     if (you.goal && moved < s * .6) { // slide around whatever is in the way
       const e = exhibits.reduce((a, b) => Math.hypot(b.x - you.x, b.z - you.z) < Math.hypot(a.x - you.x, a.z - you.z) ? b : a), cross = ux * (e.z - you.z) - uz * (e.x - you.x) > 0 ? 1 : -1; moved += move(uz * cross * s, -ux * cross * s); you.stuck = (you.stuck || 0) + dt;
       if (you.stuck > 3) { const t = you.then; you.goal = you.then = null; if (t && Math.hypot(t.x - you.x, t.z - you.z) < t.reach) talk(t); } } }
-  you.walk += moved * 7; const on = moved > .001 ? 1 : 0; you.sw = lerp(you.sw || 0, on, ease(12)); you.legs[0].rotation.x = Math.sin(you.walk) * .6 * you.sw; you.legs[1].rotation.x = -you.legs[0].rotation.x;
+  if (Math.floor((you.walk + moved * 7) / Math.PI) > Math.floor(you.walk / Math.PI)) sound.step(); you.walk += moved * 7; const on = moved > .001 ? 1 : 0; you.sw = lerp(you.sw || 0, on, ease(12)); you.legs[0].rotation.x = Math.sin(you.walk) * .6 * you.sw; you.legs[1].rotation.x = -you.legs[0].rotation.x;
   you.root.position.set(you.x, Math.abs(Math.sin(you.walk)) * .04 * you.sw, you.z); you.root.rotation.y = you.dir;
   const fx = Math.sin(you.dir), fz = Math.cos(you.dir); torch.position.set(you.x + fx * .5, 1.1, you.z + fz * .5); torch.target.position.set(you.x + fx * 4.5, .9, you.z + fz * 4.5); const gapTo = Math.min(...exhibits.map(e => Math.hypot(e.x - you.x, e.z - you.z))); torch.intensity = lerp(torch.intensity, (talking ? 7 : clamp(gapTo * 13 - 12, 9, 60)) * (1 - morning * .8), ease(5));
   morning = lerp(morning, ended ? 1 : 0, ease(.5)); hemi.intensity = .95 + morning * 1.3; moon.intensity = 1.5 + morning * 1.4; moon.color.set("#b9d4ff").lerp(v3.set("#ffd9a6"), morning);
   near = null; let best = 9; tick++;
   for (const e of exhibits) {
     const dx = you.x - e.x, dz = you.z - e.z, d = Math.hypot(dx, dz), lit = d < 7 && (fx * -dx + fz * -dz) / (d || 1) > .9; if (!talking && d < e.reach && d < best) { best = d; near = e; }
-    e.awake = lerp(e.awake, ended || d < 4.2 || lit ? 1 : e.met ? .55 : .12, ease(3)); e.hot = lerp(e.hot, talking === e ? 1 : 0, ease(5));
+    e.awake = lerp(e.awake, ended || d < 4.2 || lit ? 1 : e.met ? .55 : .12, ease(3)); if (e.awake > .7 && !e.up) { e.up = true; if (time > 1 && !ended) sound.wake(e.m, side(e.x)); } else if (e.awake < .6) e.up = false; e.hot = lerp(e.hot, talking === e ? 1 : 0, ease(5));
     let face = 0; if (!e.wall) { face = clamp(Math.atan2(dx, dz), -1, 1); if (d > 6 && !ended) face = 0; e.turn = turnTo(e.turn, face, ease(2.5)); e.body.rotation.y = e.turn * .55; e.head.rotation.y = e.turn * .45; e.head.rotation.x = lerp(.16, -.14, e.awake); const b = still.matches ? 0 : Math.sin(time * 1.6 + e.i * 2); e.head.position.x = 0; e.arms.forEach((a, n) => { a.rotation.x = b * .05 - (talking === e && n ? .9 + Math.sin(time * 5) * .12 : 0) * e.hot; }); e.p.material.opacity = .05 + .2 * e.awake; }
     if (!e.wall) e.root.visible = !(talking?.wall && e.z > talking.z && Math.abs(e.x - talking.x) < 3.4); // clear the view of a portrait
     const seen = e.awake > .2; let tx = clamp(dx / 3.5 - (e.wall ? 0 : Math.sin(e.turn)), -1, 1), ty = e.wall ? clamp(.25 + (4 - d) * .2, 0, .9) : .2; e.gx = lerp(e.gx, seen ? tx : 0, ease(6)); e.gy = lerp(e.gy, seen ? ty : .5, ease(6));
     if (e.l) e.l.intensity = e.awake * 9 + e.hot * 5;
     if ((tick + e.i) % 2 === 0 || !e.drawn) { e.drawn = true; const p = (time + e.i * 1.7) % (4 + e.i % 3), blinks = EYE_BLINKS.has(e.m.eye[0]), blink = blinks && !still.matches && p < .22 ? Math.abs(p - .11) / .11 : 1; drawEye(e.s.cv, e.m.eye, { t: still.matches ? 1 : time, gx: e.gx, gy: e.gy, open: blink * (blinks ? clamp(e.awake * 1.5 - .15, .04, 1) : 1), hot: e.hot }); e.s.tex.needsUpdate = true; e.s.ms.color.setScalar(.16 + .72 * e.awake); }
   }
+  const wall = exhibits.filter(e => e.wall).map(e => [Math.hypot(e.x - you.x, e.z - you.z), e.x]).sort((a, b) => a[0] - b[0])[0]; if (wall && tick % 6 === 0) sound.near(clamp(1.2 - wall[0] / 5, 0, 1), side(wall[1]));
   // the camera stays above and behind, and leans in while you talk
   const t = talking, narrow = camera.aspect < .8, far = (narrow ? 13 : 14) - (t ? 4.5 : 0), pitch = t ? .36 : .47; cam.d = lerp(cam.d, far, ease(3)); cam.p = lerp(cam.p, pitch, ease(3)); const edge = Math.max(0, hw - cam.d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .9);
   v.set(clamp(t ? (you.x + t.x * 2) / 3 : you.x, -edge, edge), t ? (t.wall ? 1.75 : .75) - (narrow ? 1.1 : 0) : 1.75, t ? (you.z + t.z * 2) / 3 + (t.wall ? .8 : .3) : clamp(you.z - 1.3, -3.4, 3.2)); look.lerp(v, still.matches ? 1 : ease(4));
@@ -178,5 +186,5 @@ const v3 = new THREE.Color(), cam = { d: 14, p: .47 }; let last = performance.no
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); composer.render(); requestAnimationFrame(frame); }
 if (matchMedia("(pointer: coarse)").matches || innerWidth < 560) $("hint").textContent = "Tap the floor to walk. Tap someone to talk.";
 resize(); showMet(); const start = exhibits.find(e => "#" + e.m.id === location.hash); if (start) visit(start);
-window.WORLD = { you, exhibits, visit, bye, approach, get talking() { return talking; }, get near() { return near; }, step(s) { for (let i = 0; i < s * 30; i++) update(1 / 30); composer.render(); } }; $("fail").hidden = true;
+window.WORLD = { sound, you, exhibits, visit, bye, approach, get talking() { return talking; }, get near() { return near; }, step(s) { for (let i = 0; i < s * 30; i++) update(1 / 30); composer.render(); } }; $("fail").hidden = true;
 requestAnimationFrame(frame);
