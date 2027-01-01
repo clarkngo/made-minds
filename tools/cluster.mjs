@@ -1,5 +1,6 @@
 // Groups the entries by their six scores with k-means and writes data/clusters.js.
-// Same input always gives the same groups: seeding is farthest-point, no randomness.
+// It starts from the groups already in data/clusters.js, so a new entry joins one without reshuffling everybody.
+// Add --fresh to ignore them and group from scratch. There is no randomness either way.
 import fs from "node:fs";
 import vm from "node:vm";
 const root = new URL("../", import.meta.url);
@@ -8,12 +9,17 @@ vm.runInNewContext(fs.readFileSync(new URL("data/minds.js", root), "utf8"), ctx)
 const M = ctx.window.MINDS;
 // Each group is named by a typical member, so names follow it if scores change.
 const NAMES = JSON.parse(fs.readFileSync(new URL("tools/cluster-names.json", root), "utf8"));
-const K = Number(process.argv[2]) || NAMES.length;
+const K = Number(process.argv.slice(2).find(Number)) || NAMES.length;
 const d2 = (a, b) => a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0);
 const mean = a => a[0].map((_, i) => a.reduce((t, r) => t + r[i], 0) / a.length);
 const X = M.map(m => [...m.s]);
 let C = [X.reduce((best, x) => d2(x, mean(X)) > d2(best, mean(X)) ? x : best)];
 while (C.length < K) C.push(X.reduce((b, x) => Math.min(...C.map(c => d2(x, c))) > Math.min(...C.map(c => d2(b, c))) ? x : b));
+const saved = new URL("data/clusters.js", root);
+if (!process.argv.includes("--fresh") && K === NAMES.length && fs.existsSync(saved)) {
+  vm.runInNewContext(fs.readFileSync(saved, "utf8"), ctx); const of = ctx.window.CLUSTERS.of;
+  const old = NAMES.map((_, j) => X.filter((_, n) => of[M[n].id] === j)); if (old.every(g => g.length)) C = old.map(mean);
+}
 let A = [];
 for (let i = 0; i < 100; i++) {
   A = X.map(x => C.map(c => d2(x, c)).reduce((b, v, j, a) => v < a[b] ? j : b, 0));

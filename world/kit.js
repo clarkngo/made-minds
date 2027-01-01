@@ -20,10 +20,10 @@ export function screen(m, w, parent, z) {
   const ms = new THREE.MeshBasicMaterial({ map: tex }), f = new THREE.Mesh(face(w, w * .625, w * .07), ms); f.position.z = z; parent.add(f); return { cv, tex, ms };
 }
 // Optional size and build. Anyone not listed is size 1, built to suit their kind of body.
-const SIZE = { baymax: 1.3, "wall-e": .82, "t-800": 1.12, chi: .88, "iron-giant": 2.1, "r2-d2": .72, "johnny-5": .95, roz: 1.1, "c-3po": .88, marvin: .78, rosey: .9, tars: .95, ultron: 1.3, mother: 1.15, gort: 1.75, m3gan: .76 };
-const BUILD = { "iron-giant": "walker", roz: "walker", "r2-d2": "barrel", "c-3po": "walker", marvin: "walker", ultron: "walker", mother: "walker", gort: "walker", tars: "slab", kitt: "car" };
+const SIZE = { baymax: 1.3, "wall-e": .82, "t-800": 1.12, chi: .88, "iron-giant": 2.1, "r2-d2": .72, "johnny-5": .95, roz: 1.1, "c-3po": .88, marvin: .78, rosey: .9, tars: .95, ultron: 1.3, mother: 1.15, gort: 1.75, m3gan: .76, sentinel: 1.8, brainiac: 1.15 };
+const BUILD = { "iron-giant": "walker", roz: "walker", "r2-d2": "barrel", "c-3po": "walker", marvin: "walker", ultron: "walker", mother: "walker", gort: "walker", sentinel: "walker", tars: "slab", kitt: "car" };
 // Optional coat and hair colours for people. Without a coat they wear their group's colour. long = hair down the back.
-const COAT = { "roy-batty": "#2c2f38", data: "#b5862a", motoko: "#8a6fc4", connor: "#5b6b78", vivy: "#3a68b8", chi: "#e39ab2", ava: "#9aa3a8", "t-800": "#2a2d33", m3gan: "#b98f62", ash: "#8fa6b4", maria: "#b88f38", boomers: "#3d5f9e" };
+const COAT = { "roy-batty": "#2c2f38", data: "#b5862a", motoko: "#8a6fc4", connor: "#5b6b78", vivy: "#3a68b8", chi: "#e39ab2", ava: "#9aa3a8", "t-800": "#2a2d33", m3gan: "#b98f62", ash: "#8fa6b4", maria: "#b88f38", boomers: "#3d5f9e", brainiac: "#5a3a86" };
 const HAIR = { "roy-batty": ["#efe8d2"], data: ["#33261b"], motoko: ["#6a55b8", 1], connor: ["#4a3122"], vivy: ["#4d8ae0", 1], chi: ["#ecd7a4", 1], m3gan: ["#8a6242", 1], ash: ["#5b4938"] };
 export function makeBody(m, root) {
   const k = SIZE[m.id] || 1, build = BUILD[m.id] || { Robot: "tracks", Vehicle: "legs" }[m.kind] || "person", base = m.eye[1].bg || m.eye[1].skin || "#2a3138";
