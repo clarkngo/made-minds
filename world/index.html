@@ -14,10 +14,10 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
-<canvas id="gl" aria-label="A dark museum hall seen from above. Use the Exhibits button to visit each mind without walking."></canvas>
+<canvas id="gl" aria-label="A place seen from above, with fictional minds to talk to. Use the Who is here button to visit each one without walking."></canvas>
 <header class="bar">
   <a href="../">Made Minds</a>
-  <button id="listBtn" type="button" aria-haspopup="dialog">Exhibits <span id="met"></span></button>
+  <button id="listBtn" type="button" aria-haspopup="dialog">Who is here <span id="met"></span></button>
   <label><input id="sound" type="checkbox" checked> Sound</label>
   <label><input id="pixel" type="checkbox"> Pixel</label>
 </header>
@@ -28,7 +28,7 @@
   <p id="t-line" aria-live="polite"></p>
   <div id="t-ask"></div>
 </section>
-<dialog id="list" aria-labelledby="l-h"><div class="head"><h2 id="l-h">On show tonight</h2><button id="listX" type="button">Close</button></div><div id="l-items"></div></dialog>
+<dialog id="list" aria-labelledby="l-h"><div class="head"><h2 id="l-h">Who is here</h2><button id="listX" type="button">Close</button></div><div id="l-items"></div></dialog>
 <div id="fail" hidden><p>The museum could not load. It needs WebGL and a connection to fetch the 3D library.</p><p><a href="../">Back to Made Minds</a></p></div>
 <script src="../data/minds.js"></script>
 <script src="../data/clusters.js"></script>

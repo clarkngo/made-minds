@@ -11,6 +11,16 @@ const DAY = [
   [38, [57, 61, 66], [81, 0, 78]], [43, [59, 62, 66], [74, 79, 83]], [40, [55, 59, 66], [83, 0, 79]], [45, [57, 62, 64], [76, 0, 81]],
   [35, [57, 62, 66], [78, 0, 74]], [43, [59, 62, 66], [71, 74, 79]], [40, [55, 59, 62], [76, 79, 78]], [45, [55, 61, 64], [76, 0, 0]],
 ];
+// The scrapyard: warm and open, in F with a raised fourth. Evening first, then a quieter night.
+const DUSK = [
+  [41, [57, 60, 64], [72, 0, 76]], [43, [59, 62, 65], [77, 76, 74]], [40, [55, 59, 64], [71, 0, 67]], [45, [57, 60, 64], [69, 72, 76]],
+  [38, [57, 60, 65], [77, 0, 81]], [43, [55, 59, 65], [79, 77, 74]], [41, [57, 60, 64], [76, 0, 72]], [36, [55, 60, 64], [74, 72, 0]],
+];
+const STARS = [
+  [41, [57, 60, 64], [76, 0, 0]], [36, [55, 60, 64], [79, 0, 72]], [38, [57, 60, 65], [77, 0, 0]], [43, [55, 59, 62], [74, 0, 71]],
+  [41, [57, 60, 64], [72, 0, 0]], [36, [55, 60, 64], [76, 0, 79]], [43, [55, 59, 65], [77, 76, 74]], [36, [55, 60, 64], [72, 0, 0]],
+];
+const TUNES = { night: [NIGHT, DAY], yard: [DUSK, STARS] };
 // How each mind sounds when it speaks. Anyone not listed gets a voice from their kind of body.
 //   f pitch in Hz, v how much it wanders, r syllables a second, w wave, c brightness in Hz
 const VOICE = {
@@ -18,13 +28,16 @@ const VOICE = {
   jarvis: { f: 156, v: .1, r: 6.5, w: "triangle", c: 1700 }, samantha: { f: 232, v: .2, r: 6, w: "triangle", c: 2100 },
   "t-800": { f: 82, v: .04, r: 4.2, w: "sawtooth", c: 760 }, baymax: { f: 142, v: .05, r: 3.6, w: "sine", c: 1200 },
   "wall-e": { f: 430, v: .6, r: 5, w: "square", c: 1500, slide: 1 }, tachikoma: { f: 560, v: .35, r: 9.5, w: "square", c: 2300 },
+  "r2-d2": { f: 980, v: .5, r: 7, w: "sine", c: 3800, slide: 1 }, "iron-giant": { f: 58, v: .06, r: 2.8, w: "sawtooth", c: 540 },
+  "johnny-5": { f: 265, v: .28, r: 9, w: "square", c: 1700 }, roz: { f: 246, v: .08, r: 4.6, w: "triangle", c: 1900 },
   ava: { f: 218, v: .1, r: 5, w: "triangle", c: 1800 }, chi: { f: 340, v: .14, r: 4.4, w: "sine", c: 2400 },
 };
 const BODY = { Robot: { f: 300, v: .3, r: 6, w: "square", c: 1600 }, Vehicle: { f: 380, v: .3, r: 7, w: "square", c: 1800 }, "Bodiless system": { f: 130, v: .06, r: 5, w: "triangle", c: 1300 } };
 const PERSON = { f: 190, v: .12, r: 5.4, w: "triangle", c: 1700 };
 
-export function makeSound(AC = window.AudioContext || window.webkitAudioContext) {
-  let c, out, music, fx, room, hum, humGain, humPan, noise, on = true, next = 0, bar = 0, major = false, timer, talkEnd = 0;
+export function makeSound({ tune: where = "night", major = false } = {}) {
+  const AC = window.AudioContext || window.webkitAudioContext, outdoors = where === "yard";
+  let c, out, music, fx, room, hum, humGain, humPan, noise, on = true, next = 0, bar = 0, timer, talkEnd = 0;
   const S = {
     get on() { return on; }, get ctx() { return c; }, get out() { return out; },
     // Browsers only allow sound after a click or key press, so this runs on the first one.
@@ -34,10 +47,11 @@ export function makeSound(AC = window.AudioContext || window.webkitAudioContext)
       out = c.createGain(); out.gain.value = on ? 1 : 0; out.connect(limit);
       music = c.createGain(); music.gain.value = 0; music.gain.linearRampToValueAtTime(.55, c.currentTime + 4); music.connect(out); fx = c.createGain(); fx.gain.value = .8; fx.connect(out);
       const n = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; } // a stone hall
-      room = c.createConvolver(); room.buffer = ir; const wet = c.createGain(), soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3200; wet.gain.value = .5; room.connect(soft).connect(wet).connect(out);
+      room = c.createConvolver(); room.buffer = ir; const wet = c.createGain(), soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3200; wet.gain.value = outdoors ? .2 : .5; room.connect(soft).connect(wet).connect(out);
       const send = c.createGain(); send.gain.value = .5; music.connect(send).connect(room); const sendFx = c.createGain(); sendFx.gain.value = .4; fx.connect(sendFx).connect(room);
       noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       hum = c.createOscillator(); hum.type = "sawtooth"; hum.frequency.value = 60; const hf = c.createBiquadFilter(); hf.type = "lowpass"; hf.frequency.value = 240; humGain = c.createGain(); humGain.gain.value = 0; humPan = c.createStereoPanner(); hum.connect(hf).connect(humGain).connect(humPan).connect(out); hum.start(); // the screens on the wall
+      if (outdoors) { const w = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), k = c.createGain(); w.buffer = noise; w.loop = true; l.type = "lowpass"; l.frequency.value = 420; g.gain.value = .035; o.frequency.value = .09; k.gain.value = .02; o.connect(k).connect(g.gain); w.connect(l).connect(g).connect(out); w.start(); o.start(); } // wind in the grass
       next = c.currentTime + .6; if (!ctx) { timer = setInterval(() => c.state === "running" && S.schedule(c.currentTime + 1.2), 250); if (c.state === "suspended") c.resume(); S.click(.9); }
     },
     toggle(v = !on) { on = v; if (!c) return; out.gain.cancelScheduledValues(c.currentTime); out.gain.setTargetAtTime(on ? 1 : 0, c.currentTime, .08); },
@@ -47,20 +61,23 @@ export function makeSound(AC = window.AudioContext || window.webkitAudioContext)
     schedule(until) {
       if (next < c.currentTime - 1) next = c.currentTime + .1; // after a pause, pick up from here
       while (next < until) {
-        const pass = Math.floor(bar / 8) % 4, [bass, chord, tune] = (major ? DAY : NIGHT)[bar % 8], t = next;
+        const pass = Math.floor(bar / 8) % 4, [bass, chord, tune] = TUNES[where][major ? 1 : 0][bar % 8], t = next;
         tone(music, hz(bass), t, BAR * 1.1, .2, "sine", .06); tone(music, hz(bass + 12), t, BAR * .8, .035, "triangle", .05);
         chord.forEach((n, i) => pad(hz(n), t + i * .05, BAR * 1.15, .024));
         for (const b of [1, 2]) chord.slice(1).forEach(n => pluck(hz(n + 12), t + b * BEAT + rand(0, .02), .03, .5));
         // Four passes: the tune, the tune with echoes, a rest, then the tune an octave up.
         if (pass !== 2) tune.forEach((n, b) => { if (!n) return; const up = pass === 3 && n < 80 ? 12 : 0, at = t + b * BEAT + rand(0, .025); pluck(hz(n + up), at, .13, 2.1); if (pass === 1) pluck(hz(n + 12), at + BEAT / 2, .03, 1.4); });
         else if (bar % 4 === 3) pluck(hz(chord[2] + 24), t + BEAT, .05, 2.4);
+        if (outdoors) { const p = rand(-.7, .7), f = rand(3900, 4500), n = major ? 2 : 1; for (let k = 0; k < n; k++) for (let i = 0; i < 4; i++) tone(fx, f, t + k * 1.2 + .4 + i * .07, .05, .018, "sine", .008, 0, p); if (!major && bar % 3 === 1) bird(t + rand(0, 2)); } // crickets, and birds going to bed
         next += BAR; bar++;
       }
     },
-    morning() { major = true; bar = Math.ceil(bar / 8) * 8; if (!c) return; const t = c.currentTime; [62, 66, 69, 74, 78].forEach((n, i) => pluck(hz(n), t + i * .22, .16, 3.2, fx)); for (let i = 0; i < 9; i++) bird(t + 2 + i * rand(.7, 1.3)); },
+    morning() { major = true; bar = Math.ceil(bar / 8) * 8; if (!c) return; const t = c.currentTime; [62, 66, 69, 74, 78].forEach((n, i) => pluck(hz(n), t + i * .22, .16, 3.2, fx)); if (!outdoors) for (let i = 0; i < 9; i++) bird(t + 2 + i * rand(.7, 1.3)); },
 
     /* ---- effects ---- */
-    step(pan = 0) { if (c) { hiss(c.currentTime, .05, rand(900, 1500), .42, pan); tone(fx, rand(85, 105), c.currentTime, .09, .32, "sine", .004, 50); } },
+    door() { if (c) { hiss(c.currentTime, .3, 420, .4, 0); tone(fx, 150, c.currentTime, .5, .12, "triangle", .05, 95); } },
+    clank(pan = 0) { if (c) for (const f of [523, 1370, 2210]) tone(fx, f * rand(.96, 1.04), c.currentTime, .3, .09, "triangle", .002, 0, pan); },
+    step(pan = 0) { if (c && outdoors) hiss(c.currentTime, .11, rand(1800, 2600), .55, pan); else if (c) { hiss(c.currentTime, .05, rand(900, 1500), .42, pan); tone(fx, rand(85, 105), c.currentTime, .09, .32, "sine", .004, 50); } },
     click(v = 1) { if (c) { hiss(c.currentTime, .018, 3200, .25 * v, 0); hiss(c.currentTime + .05, .014, 2200, .16 * v, 0); } },
     wake(m, pan = 0) { if (!c) return; const v = voice(m), t = c.currentTime, b = 72 + Math.round(12 * Math.log2(v.f / 260)) % 12; [b, b + 7].forEach((n, i) => tone(fx, hz(n), t + i * .1, .5, .12, "sine", .02, 0, pan)); hiss(t, .25, 500, .1, pan); },
     bye() { if (c) { S.hush(); tone(fx, 392, c.currentTime, .22, .11, "sine", .01); tone(fx, 294, c.currentTime + .1, .35, .11, "sine", .01); } },

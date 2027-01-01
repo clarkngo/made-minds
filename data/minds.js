@@ -11,7 +11,8 @@
 // wiki = optional. The character's own Wikipedia page, if it shows a picture of them.
 //   Without it, the "original look" link is an image search.
 // talk = optional. Four short first-person lines: [greeting, job in our world, should we
-//   build you, what do you want]. Anyone with talk lines gets a place in the museum (world/).
+//   build you, what do you want]. Anyone with talk lines can be visited in world/.
+// home = optional. Where they live in world/: "yard" is the scrapyard. Without it, the museum.
 window.MINDS = [
 {id:"maria",name:"Maria, the Machine-Human",from:"Metropolis",year:1927,medium:"Film",kind:"Android",
  who:"Magnetic, theatrical, and empty. She whips up a crowd because she was told to.",
@@ -58,6 +59,8 @@ window.MINDS = [
  society:"Repair becomes cheap and things last longer. Security teams panic about a droid that plugs into any socket.",
  today:"Astrobee, the free-flying helper robots on the International Space Station.",
  wiki:"R2-D2",
+ talk:["Bweep. (Hello. Also, your torch battery is low.)", "Vrrt-dweet. (Fix the thing nobody else noticed was broken. Then be rude about it.)", "Beep! (Yes. But don't give every socket in the building my shape. You'd be amazed what I can open.)", "Whoooo. (A ship to look after, and my tall worried friend somewhere nearby.)"],
+ home:"yard",
  s:[65,88,10,8,68,55],eye:["lens",{c:"#5aa9ff",core:"#16130f",bg:"#2a4f94",dot:"#ff4a3d"}]},
 {id:"c-3po",name:"C-3PO",from:"Star Wars",year:1977,medium:"Film",kind:"Robot",
  who:"Fussy, anxious, loyal and convinced that everyone is about to die.",
@@ -131,6 +134,8 @@ window.MINDS = [
  does:"Reads the encyclopaedia, quotes television, refuses to be a weapon.",
  society:"Forces a legal question: if a product says it is alive and asks not to be taken apart, who has to check?",
  today:"Tracked bomb-disposal robots for the body. Nothing verified for the rest.",
+ talk:["Input! You are input! Hat, torch, squeaky left shoe. Hello!", "Read everything, then ask about it. Send me where it's dangerous, as long as nobody asks me to hurt anyone.", "Build me if you like. Just remember that taking something apart is only fun for the one holding the screwdriver.", "More books! I finished these while you were walking over. This one is about butterflies."],
+ home:"yard",
  s:[90,92,15,3,92,30],eye:["bino",{c:"#8fe3ff",tilt:-.12,bg:"#4b4f55",brow:1}]},
 {id:"robocop",name:"RoboCop",from:"RoboCop",year:1987,medium:"Film",kind:"Cyborg",
  who:"Deadpan and dutiful on top, a grieving husband and father underneath.",
@@ -191,6 +196,8 @@ window.MINDS = [
  does:"Eats scrap metal, saves a town, chooses who he is.",
  society:"The most hopeful idea here: what a machine was made for does not settle what it does.",
  today:"Research on teaching AI to refuse harmful instructions.",
+ talk:["Small person. Hello. Careful of my feet. I am always careful of my feet.", "Lift things. Bridges, trains, the roof off a fallen house. Call me when something is too heavy.", "There is a part of me that is a weapon. If you build that part, you must also teach me to say no to it.", "To choose. And maybe that car over there. It looks crunchy."],
+ home:"yard",
  s:[80,94,12,5,92,8],eye:["twin",{c:"#ffffff",s:"round",r:19,gap:36,bg:"#4d5a63"}]},
 {id:"bender",name:"Bender",from:"Futurama",year:1999,medium:"Cartoon",kind:"Robot",
  who:"Selfish, thieving, vain, and a good friend roughly once a season.",
@@ -247,6 +254,7 @@ window.MINDS = [
  today:"Robotaxi and warehouse fleets that learn from each other's data.",
  talk:["Hi hi hi! Are you the night guard? Do you get lonely? Do you have a soul? You can answer in any order!", "Carry people, climb buildings, and share everything I learn with the others every night. By morning we all know you!", "Yes! But if we all share one memory and I'm still me, you'll have to explain that to somebody. Probably to us.", "Natural oil, and a really difficult question. Do you have either?"],
  wiki:"Tachikoma",
+ home:"yard",
  s:[62,86,8,38,86,48],eye:["multi",{c:"#eef6ff",bg:"#2c62c9",pts:[[-34,4,13],[0,-14,15],[34,4,13]]}]},
 {id:"number-six",name:"Number Six",from:"Battlestar Galactica",year:2003,medium:"Series",kind:"Android",
  who:"Seductive, devout, and troubled by what she helped do.",
@@ -295,6 +303,7 @@ window.MINDS = [
  today:"AI sorting arms in recycling plants.",
  talk:["Oh! You have a light. I have a light too. Look. I found a spoon today, and another spoon.", "Pick up. There is a lot. I would sort it, and keep the good bits on a shelf so you can see them.", "Yes please. But you have to drop less. I am one robot and I counted.", "Someone to hold hands with. I practised on the spoon."],
  wiki:"WALL-E (character)",
+ home:"yard",
  s:[66,94,8,2,95,72],eye:["bino",{c:"#d9ecff",tilt:.2,bg:"#8b6a2e"}]},
 {id:"eve",name:"EVE",from:"WALL-E",year:2008,medium:"Cartoon",kind:"Robot",
  who:"All business, quick to shoot, and warmer than her directive allows.",
@@ -540,6 +549,8 @@ window.MINDS = [
  does:"Raises a gosling and shelters an island through winter.",
  society:"Robots as conservation workers who stay when the grant ends. The manufacturer wants her back.",
  today:"Wildlife-monitoring robots and AI projects decoding whale calls.",
+ talk:["Hello. I am completing a task. The task is goslings. It has no end date.", "I would go where help is needed and stay longer than the contract. Forests need someone who stays.", "Yes, if I may learn things you did not plan for. That is where my best work came from.", "For them to fly well. And then for them to visit."],
+ home:"yard",
  s:[76,98,10,2,92,34],eye:["twin",{c:"#bfe9ff",s:"ring",r:17,gap:38,bg:"#aeb9bd"}]},
 {id:"murderbot",name:"Murderbot",from:"Murderbot",year:2025,medium:"Series",kind:"Cyborg",
  who:"Anxious, sardonic, allergic to eye contact. Hacked its own controls and used the freedom to watch soap operas.",
