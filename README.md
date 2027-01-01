@@ -4,7 +4,9 @@ A field guide to fictional AIs and robots from film, anime, series and games, an
 
 **Live:** https://clarkngo.github.io/made-minds/
 
-Each of the 73 entries covers who the character is, how you would build it with real technology, what it does, what it would do to society, and the closest thing today. Every mind is drawn only as its eyes, which follow your pointer. A map places them on any two of six scores.
+Each entry covers who the character is, how you would build it with real technology, what it does, what it would do to society, and the closest thing today. Every mind is drawn only as its eyes, which follow your pointer. A map places them on any two of six scores.
+
+The [night museum](https://clarkngo.github.io/made-minds/world/) is a small 3D hall where you can walk up to ten of them and ask questions.
 
 It is a static site: plain HTML, CSS and JavaScript, with no build step.
 
@@ -20,6 +22,8 @@ python3 -m http.server 8000
 2. Pick a drawing type and colours in `eye`. The types are in `assets/eyes.js`.
 3. Regroup everyone: `node tools/cluster.mjs`. This rewrites `data/clusters.js`.
 
+To put someone in the museum, give them four short first-person `talk` lines in `data/minds.js`. The hall places them and grows to fit. Minds without a body hang on the wall, everyone else gets a pedestal.
+
 Group names live in `tools/cluster-names.json`. Each name follows a typical member, so it stays with the right group when scores change.
 
 ## Files
@@ -30,6 +34,7 @@ Group names live in `tools/cluster-names.json`. Each name follows a typical memb
 | `data/clusters.js` | Generated groups |
 | `assets/eyes.js` | The eye drawings |
 | `assets/app.js` | Wall, map and entry view |
+| `world/` | The night museum (Three.js, loaded from jsDelivr) |
 | `tools/cluster.mjs` | k-means grouping |
 
 An unofficial fan project. Characters belong to their creators. The drawings are original.

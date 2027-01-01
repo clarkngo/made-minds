@@ -110,7 +110,10 @@ function open(m) {
   const L = el("div"), R = el("div"), big = canvas(); L.append(eye(big, m, big));
   const bars = el("div", "bars"); AXES.forEach((a, i) => { const d = el("div"), e = el("div", "ends"), t = el("div", "track"), dot = el("i"); d.setAttribute("role", "img"); d.setAttribute("aria-label", `${a[0]}: ${m.s[i]} out of 100, from ${a[1]} to ${a[2]}`); dot.style.left = m.s[i] + "%"; e.append(el("span", "", a[1]), el("span", "", a[2])); t.append(dot); d.append(e, t); bars.append(d); }); L.append(bars);
   const h = el("h2", "", m.name); h.id = "e-name"; h.tabIndex = -1; const src = el("p", "src", `${m.from}, ${m.year}. ${m.medium}. ${m.kind}. `); src.append(el("span", "tag", CL.groups[m.k].name + "."));
-  R.append(h, src, el("p", "who", m.who)); [["How you would build it", m.build], ["What it does", m.does], ["What it does to the rest of us", m.society], ["Closest thing today", m.today]].forEach(([a, b]) => R.append(el("h3", "", a), el("p", "", b)));
+  R.append(h, src, el("p", "who", m.who));
+  const look = el("a", "look", m.wiki ? "See the original look on Wikipedia" : "See the original look (image search)"); look.target = "_blank"; look.rel = "noopener noreferrer";
+  look.href = m.wiki ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(m.wiki.replace(/ /g, "_")) : "https://duckduckgo.com/?iax=images&ia=images&q=" + encodeURIComponent(`${m.name.replace(/ \(.*/, "")} ${m.from} ${m.medium}`);
+  look.append(el("span", "sr", ", opens in a new tab")); L.append(look); if (m.talk) { const v = el("a", "visit", "Talk to them in the museum"); v.href = "world/#" + m.id; R.append(v); } [["How you would build it", m.build], ["What it does", m.does], ["What it does to the rest of us", m.society], ["Closest thing today", m.today]].forEach(([a, b]) => R.append(el("h3", "", a), el("p", "", b)));
   R.append(el("h3", "", "Most like")); const near = el("div", "near"), d = n => n.s.reduce((t, v, i) => t + (v - m.s[i]) ** 2, 0); near.append(...M.filter(n => n !== m).sort((a, b) => d(a) - d(b)).slice(0, 3).map(tile)); R.append(near);
   s.append(L, R); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; h.focus({ preventScroll: true }); document.title = `${m.name} | Made Minds`; sweep();
 }
