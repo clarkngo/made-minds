@@ -10,8 +10,8 @@ window.CLUSTERS = {
    "note": "They do what the goal says. The harm comes from who wrote it."
   },
   {
-   "name": "Good help",
-   "note": "Loyal, useful and the closest to something you could buy."
+   "name": "Loyal help",
+   "note": "They serve whoever gives the orders. Mostly kind, and the closest to something you could buy."
   },
   {
    "name": "Machines with heart",
@@ -26,7 +26,7 @@ window.CLUSTERS = {
   "maria": 1,
   "gort": 1,
   "rosey": 2,
-  "hal-9000": 1,
+  "hal-9000": 0,
   "colossus": 0,
   "r2-d2": 3,
   "c-3po": 2,
@@ -34,7 +34,7 @@ window.CLUSTERS = {
   "marvin": 2,
   "roy-batty": 4,
   "kitt": 2,
-  "joshua": 1,
+  "joshua": 0,
   "t-800": 1,
   "skynet": 0,
   "edgar": 3,
@@ -61,7 +61,7 @@ window.CLUSTERS = {
   "jarvis": 2,
   "wall-e": 3,
   "eve": 3,
-  "auto": 1,
+  "auto": 2,
   "ariia": 0,
   "gerty": 2,
   "atom-real-steel": 2,
@@ -95,6 +95,14 @@ window.CLUSTERS = {
   "pluto": 3,
   "roz": 3,
   "murderbot": 4,
-  "maddox": 1
+  "maddox": 1,
+  "ash": 1,
+  "mu-th-ur": 2,
+  "bishop": 4,
+  "red-queen": 0,
+  "andy": 4,
+  "wendy": 4,
+  "kirsh": 1,
+  "morrow": 1
  }
 };
