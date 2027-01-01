@@ -113,7 +113,7 @@ function open(m) {
   R.append(h, src, el("p", "who", m.who));
   const look = el("a", "look", m.wiki ? "See the original look on Wikipedia" : "See the original look (image search)"); look.target = "_blank"; look.rel = "noopener noreferrer";
   look.href = m.wiki ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(m.wiki.replace(/ /g, "_")) : "https://duckduckgo.com/?iax=images&ia=images&q=" + encodeURIComponent(`${m.name.replace(/ \(.*/, "")} ${m.from} ${m.medium}`);
-  look.append(el("span", "sr", ", opens in a new tab")); L.append(look); if (m.talk) { const v = el("a", "visit", "Talk to them in the museum"); v.href = "world/#" + m.id; R.append(v); } [["How you would build it", m.build], ["What it does", m.does], ["What it does to the rest of us", m.society], ["Closest thing today", m.today]].forEach(([a, b]) => R.append(el("h3", "", a), el("p", "", b)));
+  look.append(el("span", "sr", ", opens in a new tab")); L.append(look); if (m.talk) { const v = el("a", "visit", m.home === "yard" ? "Visit them in the scrapyard" : "Talk to them in the museum"); v.href = "world/#" + m.id; R.append(v); } [["How you would build it", m.build], ["What it does", m.does], ["What it does to the rest of us", m.society], ["Closest thing today", m.today]].forEach(([a, b]) => R.append(el("h3", "", a), el("p", "", b)));
   R.append(el("h3", "", "Most like")); const near = el("div", "near"), d = n => n.s.reduce((t, v, i) => t + (v - m.s[i]) ** 2, 0); near.append(...M.filter(n => n !== m).sort((a, b) => d(a) - d(b)).slice(0, 3).map(tile)); R.append(near);
   s.append(L, R); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; h.focus({ preventScroll: true }); document.title = `${m.name} | Made Minds`; sweep();
 }

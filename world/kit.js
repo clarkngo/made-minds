@@ -1,0 +1,48 @@
+// Shared building blocks: shapes, materials, screens and bodies. Used by every place.
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+export const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .8, ...o });
+export const mesh = (geo, m, x = 0, y = 0, z = 0, parent) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+export const rbox = (w, h, d, r = .08) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+export function paint(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+export const M = { brass: mat("#c49a4a", { metalness: .7, roughness: .35 }), wood: mat("#4b3526"), dark: mat("#171c1b"), steel: mat("#7d878a", { metalness: .5, roughness: .45 }), low: mat("#1b302a"), wall: mat("#29453d") };
+export const TINT = ["#ff5a3c", "#e8a33a", "#3fc9bf", "#5b93ff", "#a77bff"];
+export const glowTex = paint(128, 128, (c, w) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.55, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, w, w); });
+export const pool = (parent, x, z, r, color, opacity) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .012, z); parent.add(m); return m; };
+export const sign = (text, w, parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); mesh(rbox(w, .52, .12, .05), M.wood, 0, 0, 0, g); const t = paint(512, Math.round(512 * .42 / (w - .1)), (c, W, H) => { c.fillStyle = "#e9d9a8"; c.fillRect(0, 0, W, H); c.fillStyle = "#2b2014"; c.font = `800 ${H * .58}px Archivo, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, W / 2, H * .54, W * .92); }); const f = new THREE.Mesh(new THREE.PlaneGeometry(w - .1, .42), new THREE.MeshBasicMaterial({ map: t, color: "#d8d0bc" })); f.position.z = .065; g.add(f); return g; };
+function face(w, h, r) { // a flat rounded screen with 0..1 texture coordinates
+  const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
+  const g = new THREE.ShapeGeometry(s, 5), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return g;
+}
+export function screen(m, w, parent, z) {
+  const cv = document.createElement("canvas"); cv.width = 320; cv.height = 200; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const ms = new THREE.MeshBasicMaterial({ map: tex }), f = new THREE.Mesh(face(w, w * .625, w * .07), ms); f.position.z = z; parent.add(f); return { cv, tex, ms };
+}
+// Optional size and build. Anyone not listed is size 1, built to suit their kind of body.
+const SIZE = { baymax: 1.3, "wall-e": .82, "t-800": 1.12, chi: .88, "iron-giant": 2.1, "r2-d2": .72, "johnny-5": .95, roz: 1.1 };
+const BUILD = { "iron-giant": "walker", roz: "walker", "r2-d2": "barrel" };
+export function makeBody(m, root) {
+  const k = SIZE[m.id] || 1, build = BUILD[m.id] || { Robot: "tracks", Vehicle: "legs" }[m.kind] || "person", base = m.eye[1].bg || m.eye[1].skin || "#2a3138";
+  const body = new THREE.Group(), head = new THREE.Group(), arms = [], legs = []; body.scale.setScalar(k); root.add(body); body.add(head);
+  const col = mat(base, { roughness: .6 }), two = mat(new THREE.Color(base).multiplyScalar(.45), { roughness: .6 }), suit = mat(new THREE.Color(TINT[window.CLUSTERS.of[m.id]]).multiplyScalar(.42), { roughness: .85 }), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 14), ball = r => new THREE.SphereGeometry(r, 14, 10);
+  const arm = (x, y, z, draw) => { const a = new THREE.Group(); a.position.set(x, y, z); body.add(a); draw(a); arms.push(a); };
+  if (build === "tracks") { // rounded torso on tracks
+    for (const s of [-1, 1]) { mesh(rbox(.3, .36, .86, .16), M.dark, s * .44, .19, 0, body); arm(s * .62, 1.02, .05, a => { mesh(cap(.09, .42), two, 0, -.26, .08, a).rotation.x = -.35; mesh(ball(.13), col, 0, -.54, .2, a); }); }
+    mesh(rbox(1.04, .86, .76, .26), col, 0, .78, 0, body); mesh(rbox(.56, .3, .06, .05), two, 0, .78, .37, body); mesh(new THREE.CylinderGeometry(.11, .14, .22, 14), M.steel, 0, 1.3, 0, body); head.position.y = 1.7;
+  } else if (build === "walker") { // broad torso on two sturdy legs
+    for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(s * .25, .62, 0); body.add(l); mesh(cap(.12, .3), two, 0, -.24, 0, l); mesh(rbox(.3, .16, .44, .07), col, 0, -.54, .06, l); legs.push(l); arm(s * .64, 1.24, 0, a => { mesh(ball(.17), col, 0, 0, 0, a); mesh(cap(.09, .5), two, 0, -.38, .02, a); mesh(rbox(.24, .24, .24, .09), col, 0, -.76, .05, a); }); }
+    mesh(rbox(1.06, .8, .62, .24), col, 0, 1.02, 0, body); mesh(new THREE.CylinderGeometry(.17, .17, .05, 20), two, 0, 1.06, .31, body).rotation.x = Math.PI / 2; mesh(new THREE.CylinderGeometry(.12, .16, .2, 14), M.steel, 0, 1.5, 0, body); head.position.y = 1.9;
+  } else if (build === "barrel") { // a drum on two rolling feet
+    mesh(new THREE.CylinderGeometry(.46, .46, .9, 24), mat("#d9dee2", { roughness: .5 }), 0, .82, 0, body); mesh(new THREE.CylinderGeometry(.47, .47, .12, 24), col, 0, 1.08, 0, body); mesh(rbox(.4, .3, .06, .03), col, 0, .72, .45, body);
+    for (const s of [-1, 1]) { mesh(rbox(.16, .82, .26, .06), col, s * .55, .72, 0, body); mesh(rbox(.24, .22, .52, .08), M.steel, s * .55, .14, 0, body); } head.position.y = 1.62;
+  } else if (build === "legs") { // low body on four legs
+    for (const s of [-1, 1]) for (const f of [-1, 1]) { const l = new THREE.Group(); body.add(l); mesh(cap(.1, .5), two, s * .68, .52, f * .46, l).rotation.z = s * .75; mesh(cap(.09, .42), M.steel, s * .92, .3, f * .56, l).rotation.z = -s * .12; legs.push(l); }
+    mesh(rbox(1.2, .62, 1.16, .3), col, 0, .82, -.06, body); mesh(ball(.4), two, 0, 1.02, -.62, body); head.position.set(0, 1.36, .22);
+  } else { // standing figure
+    for (const s of [-1, 1]) { mesh(cap(.11, .56), two, s * .16, .42, 0, body); mesh(rbox(.22, .12, .36, .06), M.dark, s * .16, .06, .05, body); arm(s * .39, 1.34, 0, a => { mesh(cap(.085, .5), suit, s * .03, -.3, 0, a); mesh(ball(.095), col, s * .03, -.66, .02, a); }); }
+    mesh(rbox(.72, .78, .42, .2), suit, 0, 1.06, 0, body); mesh(new THREE.CylinderGeometry(.1, .12, .2, 12), col, 0, 1.52, 0, body); head.position.y = 1.9;
+  }
+  mesh(rbox(1.2, .8, .5, .2), col, 0, 0, 0, head);
+  return { body, head, arms, legs, build, k, s: screen(m, 1.06, head, .262), top: (head.position.y + .65) * k };
+}

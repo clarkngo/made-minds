@@ -32,3 +32,4 @@ dialog .head{justify-content:space-between;align-items:center}
 #l-items button:hover{background:#fff}#l-items b{font-weight:650}#l-items span{color:var(--soft);font-size:.92rem}
 #fail{position:fixed;inset:0;display:grid;place-content:center;gap:10px;padding:24px;text-align:center;background:var(--panel)}
 @media(max-width:560px){#t-line{font-size:1.06rem}#t-ask>*{font-size:14.5px;padding:0 12px}.bar{gap:6px;padding-inline:8px}.bar>*{padding:0 9px;font-size:14px;gap:6px}}
+body::after{content:"";position:fixed;inset:0;background:#0c1513;opacity:0;pointer-events:none;transition:opacity .4s}body.leaving::after{opacity:1}
