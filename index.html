@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Made Minds: fictional AIs and robots, if someone built them</title>
+<meta name="description" content="A field guide to AIs and robots from film, anime, series and games: who they are, how you would build them, and what they would do to society.">
+<meta property="og:title" content="Made Minds">
+<meta property="og:description" content="A field guide to fictional AIs and robots, and what would happen if someone actually built them.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://clarkngo.github.io/made-minds/">
+<meta name="theme-color" content="#d5dcd8">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#wall">Skip to the minds</a>
+<header class="top">
+  <a class="brand" href="#">Made Minds</a>
+  <nav aria-label="Sections"><a href="#wall">Everyone</a><a href="#map">Map</a><a href="#method">Scoring</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Somebody imagined them. What if somebody <em>built</em> them?</h1>
+      <p><span id="count"></span> AIs and robots from film, anime, series and games. For each one: who they are, how you would make it with real technology, and what it would do to the rest of us.</p>
+      <p class="warn">Plot spoilers throughout.</p>
+    </div>
+    <button class="star" id="star" type="button"><canvas aria-hidden="true"></canvas><span><b></b><i></i></span></button>
+  </section>
+
+  <section id="wall" aria-labelledby="wall-h">
+    <h2 id="wall-h">Everyone</h2>
+    <div class="tools">
+      <label class="find">Search <input id="q" type="search" placeholder="Name, title or idea" autocomplete="off"></label>
+      <label>Group by <select id="group"><option value="cluster">Temperament</option><option value="decade">Decade</option><option value="kind">Body</option><option value="medium">Medium</option></select></label>
+      <label class="switch"><input id="pixel" type="checkbox"> Pixel eyes</label>
+      <button id="lucky" type="button">Surprise me</button>
+    </div>
+    <p id="status" role="status" class="sr"></p>
+    <div id="groups"></div>
+  </section>
+
+  <section id="map" aria-labelledby="map-h">
+    <h2 id="map-h">Where they stand</h2>
+    <p class="lede">Each mind is placed by two of its six scores. Change the axes to see who ends up next to whom. Colours show groups found from all six scores at once.</p>
+    <div class="tools">
+      <label>Across <select id="ax"></select></label>
+      <label>Up <select id="ay"></select></label>
+    </div>
+    <div class="legend" id="legend" role="group" aria-label="Highlight a group"></div>
+    <div class="plane"><span class="end t"></span><span class="end b"></span><span class="end l"></span><span class="end r"></span><div id="plot"></div></div>
+    <p class="note" id="mapnote"></p>
+  </section>
+
+  <section id="method" aria-labelledby="method-h">
+    <h2 id="method-h">How the scoring works</h2>
+    <div class="method">
+      <p>Every mind has six scores from 0 to 100. They are judgement calls, made by comparing characters with each other, and you are welcome to disagree. The scores sit in one file, so a better argument is a one-line change.</p>
+      <dl id="axes"></dl>
+      <p>The groups come from k-means clustering on those six scores. The clustering decides who belongs together. The group names were added afterwards.</p>
+      <p>“Closest thing today” describes the general state of real technology. It is a pointer for further reading, not a product list.</p>
+    </div>
+  </section>
+</main>
+<footer><p>An unofficial fan guide. Characters belong to their creators, and the eyes here are original drawings.</p><p><a href="https://github.com/clarkngo/made-minds">Source on GitHub</a>, including how to add a mind.</p></footer>
+
+<dialog id="entry" aria-labelledby="e-name">
+  <div class="bar"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><button id="close" type="button">Close</button></div>
+  <div class="sheet" id="sheet"></div>
+</dialog>
+<script src="data/minds.js"></script>
+<script src="data/clusters.js"></script>
+<script src="assets/eyes.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
