@@ -6,7 +6,7 @@ A field guide to fictional AIs and robots from film, anime, series and games, an
 
 Each entry covers who the character is, how you would build it with real technology, what it does, what it would do to society, and the closest thing today. Every mind is drawn only as its eyes, which follow your pointer. A map places them on any two of six scores.
 
-The [night museum](https://clarkngo.github.io/made-minds/world/) is a small 3D hall where you can walk up to ten of them and ask questions.
+The [night museum](https://clarkngo.github.io/made-minds/world/) is a small 3D hall where you can walk up to ten of them and ask questions. Its music and sound effects are generated in the browser by `world/sound.js`, so there are no audio files.
 
 It is a static site: plain HTML, CSS and JavaScript, with no build step.
 
