@@ -1,4 +1,4 @@
-// Walking, talking and the camera. Each place (house, yard, street, bunker, cavern, ship) has its own file and builds its own scenery and residents.
+// Walking, talking and the camera. Each place (house, yard, street and so on) has its own file and builds its own scenery and residents.
 // Anyone in data/minds.js with `talk` lines lives in their `home`, or else in the house.
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -10,12 +10,15 @@ import { house } from "./house.js";
 import { bunker } from "./bunker.js";
 import { cavern } from "./cavern.js";
 import { ship } from "./ship.js";
+import { net } from "./net.js";
+import { square } from "./square.js";
+import { island } from "./island.js";
 import { yard } from "./yard.js";
 import { street } from "./street.js";
 import { makeSound } from "./sound.js";
 
 const $ = id => document.getElementById(id), { clamp, lerp } = THREE.MathUtils;
-const PLACES = { house, yard, street, bunker, cavern, ship }, NAMES = { house: "cosy house", yard: "scrapyard", street: "neon street", bunker: "test bunker", cavern: "server cavern", ship: "spaceship" }, homeOf = m => m.home || "house", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), query = new URLSearchParams(location.search), param = query.get("at");
+const PLACES = { house, yard, street, bunker, cavern, ship, net, square, island }, NAMES = { house: "cosy house", yard: "scrapyard", street: "neon street", bunker: "test bunker", cavern: "server cavern", ship: "spaceship", net: "network", square: "town square", island: "overgrown island" }, homeOf = m => m.home || "house", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), query = new URLSearchParams(location.search), param = query.get("at");
 const here = asked ? homeOf(asked) : Object.hasOwn(PLACES, param) ? param : "house", cast = window.MINDS.filter(m => m.talk && homeOf(m) === here), groups = window.CLUSTERS, still = matchMedia("(prefers-reduced-motion: reduce)");
 const ASK = ["What would you do in the real world?", "Should people build you?", "What do you want?"];
 
@@ -165,7 +168,7 @@ function update(dt) {
   const wall = exhibits.filter(e => e.wall).map(e => [Math.hypot(e.x - you.x, e.z - you.z), e.x]).sort((a, b) => a[0] - b[0])[0]; if (wall && tick % 6 === 0) sound.near(clamp(1.2 - wall[0] / 5, 0, 1), side(wall[1]));
   // the camera stays above and behind, and leans in while you talk
   const t = talking, narrow = camera.aspect < .8, tall = t && !t.wall ? Math.max(0, t.top - 3) : 0, far = (narrow ? 13 : 14) + (t ? 0 : place.far || 0) - (t ? 4.5 : 0) + tall * 2.2 + (t?.back || 0), pitch = t ? .36 : place.pitch; cam.d = lerp(cam.d, far, ease(3)); cam.p = lerp(cam.p, pitch, ease(3)); const edge = Math.max(0, hw - cam.d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .9);
-  v.set(clamp(t ? (you.x + t.x * 2) / 3 : you.x, -edge, edge), t ? (t.wall ? t.look || 1.75 : .75 + tall * .45) - (narrow ? 1.1 : 0) : 1.75, t ? (you.z + t.z * 2) / 3 + (t.wall ? .8 : .3) : clamp(you.z - 1.3, ...place.camZ)); look.lerp(v, still.matches ? 1 : ease(4));
+  v.set(clamp(t ? (you.x + t.x * 2) / 3 : you.x, -edge, edge), t ? (t.wall ? t.look || 1.75 : .75 + tall * .45) - (narrow ? t.wall ? 1.1 : 1.65 + Math.max(0, 2.55 - t.top) * .7 : 0) : 1.75, t ? (you.z + t.z * 2) / 3 + (t.wall ? .8 : .3) : clamp(you.z - 1.3, ...place.camZ)); look.lerp(v, still.matches ? 1 : ease(4));
   camera.position.set(look.x, look.y + Math.sin(cam.p) * cam.d, look.z + Math.cos(cam.p) * cam.d); camera.lookAt(look);
   const tip = $("tip"); if (near && !talking && !$("list").open) { v.set(near.x, near.wall ? 1.1 : Math.min(near.top, 4), near.z + (near.wall ? .3 : 0)).project(camera); if (tip.of !== near) { tip.of = near; tip.className = near.m ? "card" : ""; if (near.m) { tip.style.setProperty("--c", `var(--k${groups.of[near.m.id]})`); tip.replaceChildren(...[["b", near.m.name], ["small", `${near.m.from}, ${near.m.year}`], ["span", near.m.who], ["i", "Talk"]].map(([t, x]) => { const n = document.createElement(t); n.textContent = x; return n; })); } else tip.textContent = near.label; } tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.transform = `translate(${clamp((v.x * .5 + .5) * innerWidth - w / 2, 8, innerWidth - w - 8)}px,${clamp((-v.y * .5 + .5) * innerHeight - h - 6, 64, innerHeight - h - 20)}px)`; } else tip.hidden = true;
   chatter(dt);

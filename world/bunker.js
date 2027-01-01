@@ -44,7 +44,7 @@ const find = id => exhibits.find(e => e.m.id === id), worker = find("boomers"), 
 const live = makeLife(exhibits, open, { plan: { carry(e) { e.leg = !e.leg; return e.leg ? [-9.2, 4.6] : [7, 4.4]; } }, arrive: { carry(e, w) { crate.visible = !crate.visible; e.wait = 1.2; if (Math.hypot(e.x - w.you.x, e.z - w.you.z) < 9) w.sound.clank(w.side(e.x)); } } });
 return {
   exhibits, hw, solids, torch: .15, start: [-1.2, 4.9], tune: "bunker", camZ: [-3.2, 3.2], asleep: .5, pitch: .44, far: 1.8,
-  doors: [sideDoor(scene, -1, hw, 1.6, "street", "neon street", "Neon street", "#c23a86"), sideDoor(scene, 1, hw, 3.6, "ship", "spaceship", "Launch lift", "#3f6fd0")],
+  doors: [sideDoor(scene, -1, hw, 1.6, "net", "network", "Data port", "#c9781e"), sideDoor(scene, 1, hw, 3.6, "ship", "spaceship", "Launch lift", "#3f6fd0")],
   done: "You have met everyone in here. Every light has gone green. Nobody has told them what to do next.",
   free: (x, z) => open(x, z), nearest,
   update(dt, w) {

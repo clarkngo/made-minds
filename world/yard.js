@@ -44,7 +44,7 @@ scatter(rbox(1, 1, 1, .07), mat("#ffffff", { roughness: .65, metalness: .2 }), b
 const home = new THREE.Group(), plank = mat("#e3cfa6"), roof = mat("#9a4a35"), sill = mat("#6f4a30"); scene.add(home); mesh(box(6.4, 4.2, 4), plank, -11.2, 2.1, -6.1, home); mesh(box(6.5, .6, 4.1), mat("#8d7a68"), -11.2, .3, -6.1, home); { const t = mesh(box(7.2, .3, 3.1), roof, -11.2, 5, -5.05, home); t.rotation.x = .62; const u = mesh(box(7.2, .3, 3.1), roof, -11.2, 5, -7.3, home); u.rotation.x = -.62; } mesh(box(.7, 1.6, .7), mat("#8a5a48"), -9.3, 5.9, -6.6, home);
 mesh(box(1.5, 1.3, .1), sill, -12.6, 2.1, -4.07, home); const pane = mesh(box(1.3, 1.1, .12), new THREE.MeshBasicMaterial({ color: "#ffd48a" }), -12.6, 2.1, -4.05, home); pane.castShadow = false; mesh(box(.06, 1.1, .14), sill, -12.6, 2.1, -4.03, home);
 const door = new THREE.Group(); scene.add(door); mesh(box(1.7, 2.8, .16), sill, -10.4, 1.4, -4.02, door); mesh(box(1.4, 2.6, .2), mat("#3f7f78"), -10.4, 1.3, -4, door); mesh(new THREE.SphereGeometry(.07, 10, 8), M.brass, -9.9, 1.25, -3.86, door); sign("Cosy house", 2.1, door, -10.4, 3.25, -3.95);
-const way = post(scene, 12.1, 5.2, "street", "neon street", "Neon street", "#ff4fa8");
+const way = post(scene, 12.1, 5.2, "island", "overgrown island", "Ferry", "#3fa08f");
 
 /* ---- light: a low sun, then bulbs and fireflies ---- */
 const hemi = new THREE.HemisphereLight("#ffe6d2", "#7d8560", 2); scene.add(hemi); const sun = new THREE.DirectionalLight("#ffca96", 2.6); sun.position.set(-12, 9, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 14, bottom: -14, near: 1, far: 50 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun);
