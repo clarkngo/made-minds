@@ -103,6 +103,7 @@ window.CLUSTERS = {
   "andy": 4,
   "wendy": 4,
   "kirsh": 1,
-  "morrow": 1
+  "morrow": 1,
+  "entity": 0
  }
 };
