@@ -25,6 +25,8 @@ window.CLUSTERS = {
  "of": {
   "maria": 1,
   "gort": 1,
+  "sentinel": 1,
+  "brainiac": 0,
   "rosey": 2,
   "hal-9000": 0,
   "colossus": 0,

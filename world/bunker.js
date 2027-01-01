@@ -4,13 +4,13 @@ import { makeGround, makeLife, moveIn } from "./life.js";
 import { M, box, mat, mesh as put, paint, pool, rbox, room, screen, sideDoor } from "./kit.js";
 
 export function bunker(scene, cast) {
-const mesh = (g, m, x, y, z, parent = scene) => put(g, m, x, y, z, parent), hw = 13, BACK = -6.5, { lerp } = THREE.MathUtils, glow = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
+const mesh = (g, m, x, y, z, parent = scene) => put(g, m, x, y, z, parent), hw = 16.4, BACK = -6.5, { lerp } = THREE.MathUtils, glow = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
 let seed = 31; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); }, pick = a => a[Math.floor(rnd(0, a.length))];
 const { solids, solid, open, nearest } = makeGround(hw, 6.6, BACK + 1); scene.background = new THREE.Color("#171c22"); scene.fog = new THREE.Fog("#171c22", 24, 48);
 
 /* ---- shell ---- */
 room(scene, { hw, H: 6.2, wall: "#a9b2b6", low: "#6f7a80", trim: "#e0a92e" });
-const tiles = paint(512, 512, (c, w) => { c.fillStyle = "#7d878c"; c.fillRect(0, 0, w, w); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { c.fillStyle = pick(["#b9c2c5", "#c3cbce", "#b1babe", "#bcc5c8"]); c.fillRect(x * 128 + 2, y * 128 + 2, 124, 124); } c.globalAlpha = .035; c.fillStyle = "#2a2f33"; for (let i = 0; i < 20; i++) { c.beginPath(); c.arc(rnd(0, w), rnd(0, w), rnd(4, 26), 0, 7); c.fill(); } }); tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(5.2, 3.4);
+const tiles = paint(512, 512, (c, w) => { c.fillStyle = "#7d878c"; c.fillRect(0, 0, w, w); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { c.fillStyle = pick(["#b9c2c5", "#c3cbce", "#b1babe", "#bcc5c8"]); c.fillRect(x * 128 + 2, y * 128 + 2, 124, 124); } c.globalAlpha = .035; c.fillStyle = "#2a2f33"; for (let i = 0; i < 20; i++) { c.beginPath(); c.arc(rnd(0, w), rnd(0, w), rnd(4, 26), 0, 7); c.fill(); } }); tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(6.6, 3.4);
 const floor = mesh(new THREE.PlaneGeometry(hw * 2, 17), mat("#ffffff", { map: tiles, roughness: .4 }), 0, 0, 2); floor.rotation.x = -Math.PI / 2; floor.castShadow = false; for (let x = -hw + 2.6; x < hw; x += 2.6) mesh(box(.04, 6.2, .06), mat("#8a9499"), x, 3.1, BACK + .02); for (const y of [2.6, 4.4]) mesh(box(hw * 2, .04, .06), mat("#8a9499"), 0, y, BACK + .02);
 const tape = paint(256, 32, (c, w, h) => { c.fillStyle = "#e0a92e"; c.fillRect(0, 0, w, h); c.fillStyle = "#1d2023"; for (let i = -1; i < 9; i++) { c.beginPath(); c.moveTo(i * 32, h); c.lineTo(i * 32 + 16, h); c.lineTo(i * 32 + 48, 0); c.lineTo(i * 32 + 32, 0); c.fill(); } }); tape.wrapS = THREE.RepeatWrapping;
 const strip = (x, z, w, turn = 0) => { const t = tape.clone(); t.needsUpdate = true; t.repeat.set(w / 2, 1); const m = mesh(new THREE.PlaneGeometry(w, .24), mat("#ffffff", { map: t }), x, .014, z); m.rotation.set(-Math.PI / 2, 0, turn); m.castShadow = false; return m; };
@@ -22,7 +22,7 @@ function bay(n, x, z, w = 3.5, d = 3, h = 3.1) {
   strip(x, hz, w); for (const s of [-1, 1]) { strip(x + s * w / 2, z, d, Math.PI / 2); const g = mesh(box(.05, h, d), pane, x + s * w / 2, h / 2, z); g.castShadow = g.receiveShadow = false; mesh(box(.1, h, .1), M.steel, x + s * w / 2, h / 2, hz); mesh(box(.1, .1, d), M.steel, x + s * w / 2, h, z); for (let k = -d / 2 + .2; k <= d / 2; k += .5) solid(x + s * w / 2, z + k, .1); }
   const t = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .55), new THREE.MeshBasicMaterial({ map: num, transparent: true })); t.rotation.x = -Math.PI / 2; t.position.set(x - w / 2 + .75, .02, hz - .45); scene.add(t); mesh(box(w, .12, .12), M.steel, x, h, hz); const l = mesh(rbox(1, .14, .16, .05), new THREE.MeshBasicMaterial({ color: "#ff3b2e" }), x, h, hz + .03); l.castShadow = false; lights.push(l); const p = new THREE.PointLight("#eaf6ff", 7, 6, 1.5); p.position.set(x, h - .2, z + .4); scene.add(p);
 }
-bay(1, -9.6, -4.2); bay(2, -5.4, -4.2, 3.9, 3, 4.6); bay(3, 5.4, -4.2); bay(4, 9.6, -4.2);
+bay(1, -9.6, -4.2); bay(2, -5.4, -4.2, 3.9, 3, 4.6); bay(3, 5.4, -4.2); bay(4, 9.6, -4.2); bay(5, -13.8, -4.2, 3.9, 3, 4.6);
 
 /* ---- the watchers' window, pipes, a lab bench, crates ---- */
 for (const x of [-7.5, 7.5]) { mesh(box(6.6, 1.1, .16), M.steel, x, 5.35, BACK + .05); const w = mesh(box(6.3, .84, .18), glow("#ffdf9f", .8), x, 5.35, BACK + .06); w.castShadow = false; for (let i = 0; i < 5; i++) { const px = x - 2.5 + i * 1.2 + rnd(-.2, .2); mesh(rbox(.42, .36, .04, .12), glow("#4a3a24"), px, 5.1, BACK + .17).castShadow = false; mesh(new THREE.CircleGeometry(.14, 16), glow("#4a3a24"), px, 5.42, BACK + .18).castShadow = false; } }
@@ -32,10 +32,10 @@ for (const [x, z, s, c] of [[-11.7, 5.3, 1.1, "#5d6f7a"], [-10.6, 5.7, .8, "#c98
 const beacon = new THREE.Group(); beacon.position.set(3, 4.9, BACK + .4); scene.add(beacon); mesh(new THREE.CylinderGeometry(.2, .24, .34, 16), glow("#ff3b2e", 1.5), 0, 0, 0, beacon).castShadow = false; const sweep = new THREE.SpotLight("#ff3b2e", 60, 16, .5, .8, 1.3); sweep.position.set(3, 4.9, BACK + .6); scene.add(sweep, sweep.target);
 strip(0, 3.1, 7); strip(0, -1.9, 7); for (const s of [-1, 1]) strip(s * 3.5, .6, 5, Math.PI / 2); // the test floor
 
-const hemi = new THREE.HemisphereLight("#e6f2f6", "#6a7378", 1.15); scene.add(hemi); const key = new THREE.DirectionalLight("#f4fbff", 1.3); key.position.set(-5, 14, 9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -17, right: 17, top: 13, bottom: -13, near: 1, far: 40 }); key.shadow.bias = -.0006; key.shadow.normalBias = .03; scene.add(key);
+const hemi = new THREE.HemisphereLight("#e6f2f6", "#6a7378", 1.15); scene.add(hemi); const key = new THREE.DirectionalLight("#f4fbff", 1.3); key.position.set(-5, 14, 9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -20, right: 20, top: 13, bottom: -13, near: 1, far: 40 }); key.shadow.bias = -.0006; key.shadow.normalBias = .03; scene.add(key);
 
 /* ---- who is kept here ---- */
-const LIFE = { "t-800": { at: [-9.6, -4.1], r: .85 }, gort: { at: [-5.4, -4.2], r: 1.25 }, maria: { at: [5.4, -4.1], r: .75 }, m3gan: { at: [9.6, -4.1], r: .6 }, ash: { at: [11.6, -.1], r: .7 }, boomers: { at: [0, .6], r: .8, speed: 1, job: "carry" } };
+const LIFE = { sentinel: { at: [-13.8, -4.2], r: 1.25 }, "t-800": { at: [-9.6, -4.1], r: .85 }, gort: { at: [-5.4, -4.2], r: 1.25 }, maria: { at: [5.4, -4.1], r: .75 }, m3gan: { at: [9.6, -4.1], r: .6 }, ash: { at: [11.6, -.1], r: .7 }, boomers: { at: [0, .6], r: .8, speed: 1, job: "carry" } };
 const exhibits = cast.map((m, i) => {
   if (m.kind !== "Bodiless system") return moveIn(scene, m, i, LIFE[m.id], .12);
   const root = new THREE.Group(); root.position.set(0, 3.15, BACK + .25); scene.add(root); mesh(rbox(5, 3.3, .24, .08), M.steel, 0, 0, 0, root); mesh(rbox(4.76, 3.06, .26, .06), M.dark, 0, 0, .02, root); pool(scene, 0, BACK + 2, 2.6, "#8fd0e8", .25); return { m, root, s: screen(m, 4.5, root, .16), x: 0, z: BACK + .9, wall: true, r: .5, reach: 3.3, top: 1.5, look: 2.1, back: 2.2, spot: [1, BACK + 3.3] };

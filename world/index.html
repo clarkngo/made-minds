@@ -18,16 +18,42 @@
 <header class="bar">
   <a href="../">Made Minds</a>
   <button id="listBtn" type="button" aria-haspopup="dialog">Who is here <span id="met"></span></button>
+  <button id="keysBtn" type="button" aria-haspopup="dialog">Keys</button>
   <label><input id="sound" type="checkbox" checked> Sound</label>
 </header>
 <p id="hint">Click the floor to walk, or use arrow keys. Click someone to talk.</p>
+<div id="chat" aria-hidden="true"></div>
 <button id="tip" type="button" hidden></button>
 <section id="talk" hidden aria-labelledby="t-name">
   <div class="head"><h1 id="t-name" tabindex="-1"></h1><p id="t-from"></p></div>
+  <div id="t-intro">
+    <p id="t-who"></p>
+    <blockquote id="t-quote" hidden></blockquote>
+    <p id="t-famous"></p>
+    <a id="t-real" target="_blank" rel="noopener">Find their real lines on Wikiquote</a>
+  </div>
   <p id="t-line" aria-live="polite"></p>
   <div id="t-ask"></div>
 </section>
 <dialog id="list" aria-labelledby="l-h"><div class="head"><h2 id="l-h">Who is here</h2><button id="listX" type="button">Close</button></div><div id="l-items"></div></dialog>
+<dialog id="keys" aria-labelledby="k-h"><div class="head"><h2 id="k-h">Keys</h2><button id="keysX" type="button">Close</button></div>
+<h3>Walking around</h3>
+<dl>
+  <div><dt>Walk</dt><dd><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+  <div><dt>Talk, or go through a door</dt><dd><kbd>Enter</kbd> or <kbd>Space</kbd></dd></div>
+  <div><dt>Jump to the cosy house</dt><dd><kbd>1</kbd></dd></div>
+  <div><dt>Jump to the scrapyard</dt><dd><kbd>2</kbd></dd></div>
+  <div><dt>Jump to the neon street</dt><dd><kbd>3</kbd></dd></div>
+  <div><dt>Jump to the test bunker</dt><dd><kbd>4</kbd></dd></div>
+  <div><dt>Jump to the server cavern</dt><dd><kbd>5</kbd></dd></div>
+</dl>
+<h3>While talking</h3>
+<dl>
+  <div><dt>Ask a question</dt><dd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dd></div>
+  <div><dt>Read their entry</dt><dd><kbd>4</kbd></dd></div>
+  <div><dt>Say goodbye</dt><dd><kbd>5</kbd> or <kbd>Esc</kbd></dd></div>
+</dl>
+<p>Press <kbd>?</kbd> to open this list.</p></dialog>
 <div id="fail" hidden><p>This page could not load. It needs WebGL and a connection to fetch the 3D library.</p><p><a href="../">Back to Made Minds</a></p></div>
 <script src="../data/minds.js"></script>
 <script src="../data/clusters.js"></script>

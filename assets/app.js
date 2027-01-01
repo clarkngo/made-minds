@@ -49,7 +49,7 @@ const GROUPS = {
   cluster: () => CL.groups.map((g, k) => ({ name: g.name, note: g.note, k, has: m => m.k === k })),
   decade: () => [...new Set(M.map(m => Math.floor(m.year / 10) * 10))].sort().map(d => ({ name: d + "s", has: m => Math.floor(m.year / 10) * 10 === d })),
   kind: () => ["Robot", "Android", "Cyborg", "Implant", "Vehicle", "Bodiless system"].map(v => ({ name: { Robot: "Robots", Android: "Androids", Cyborg: "Cyborgs", Implant: "Implants", Vehicle: "Vehicles", "Bodiless system": "No body at all" }[v], has: m => m.kind === v })),
-  medium: () => ["Film", "Anime", "Series", "Cartoon", "Game"].map(v => ({ name: { Film: "Film", Anime: "Anime", Series: "Live-action series", Cartoon: "Cartoons and animated film", Game: "Games" }[v], has: m => m.medium === v })),
+  medium: () => ["Film", "Anime", "Series", "Cartoon", "Comic", "Game"].map(v => ({ name: { Film: "Film", Anime: "Anime", Series: "Live-action series", Cartoon: "Cartoons and animated film", Comic: "Comics", Game: "Games" }[v], has: m => m.medium === v })),
 };
 let order = M;
 function wall() {

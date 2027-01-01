@@ -22,7 +22,7 @@ python3 -m http.server 8000
 2. Pick a drawing type and colours in `eye`. The types are in `assets/eyes.js`.
 3. Regroup everyone: `node tools/cluster.mjs`. This rewrites `data/clusters.js`.
 
-To put someone in a habitat, give them four short first-person `talk` lines and a `home` in `data/minds.js`: `house`, `yard`, `street`, `bunker` or `cavern`. They get a body, a voice and a spot automatically. To choose their spot and daily routine, add them to `LIFE` in that habitat's file, such as `world/house.js`. Coats, hair, sizes and body types are at the top of `world/kit.js`, and voices are in `world/sound.js`.
+To put someone in a habitat, give them four short first-person `talk` lines and a `home` in `data/minds.js`: `house`, `yard`, `street`, `bunker` or `cavern`. They get a body, a voice and a spot automatically. Give them a `famous` moment to show when you talk to them, and some `idle` lines to mutter when you don't. An optional `quote` shows one short line they really said. To choose their spot and daily routine, add them to `LIFE` in that habitat's file, such as `world/house.js`. Coats, hair, sizes and body types are at the top of `world/kit.js`, and voices are in `world/sound.js`.
 
 Group names live in `tools/cluster-names.json`. Each name follows a typical member, so it stays with the right group when scores change.
 

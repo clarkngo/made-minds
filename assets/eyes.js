@@ -110,6 +110,7 @@ const D = {
       if (!o.glow && !mech) { c.globalAlpha = .6; c.lineWidth = 4; c.beginPath(); c.moveTo(x - s * 21, y - 27 - f.hot * 3 + (o.away ? -3 : 0)); c.quadraticCurveTo(x + s * 4, y - 36 - f.hot * 3, x + s * 25, y - 25 - f.hot * 2); c.stroke(); c.globalAlpha = 1; }
     }
     if (o.led) { const a = .55 + .45 * Math.sin(f.t * 3); glow(c, 147, 24, 14, o.led, a * .8); ring(c, 147, 24, 6, 2.6, o.led); }
+    if (o.nodes) for (const [x, y] of [[80, 12], [66, 24], [94, 24]]) { glow(c, x, y, 12, o.c, .7); disc(c, x, y, 4.5, o.c); }
     if (o.gem) { glow(c, 80, 20, 20, "#ffe14d", .8); c.fillStyle = "#ffe14d"; c.beginPath(); c.ellipse(80, 20, 5, 8, 0, 0, T); c.fill(); }
     if (o.chip) { box(c, 70, 76, 20, 15, 2, "#14181b"); c.fillStyle = "#e6c26a"; for (let i = 0; i < 4; i++) { c.fillRect(72 + i * 5, 72, 2, 4); c.fillRect(72 + i * 5, 91, 2, 4); } disc(c, 80, 83.5, 2.5, Math.sin(f.t * 4) > 0 ? "#ff4b2e" : "#5a1a10"); }
     if (o.clock) { c.fillStyle = "rgba(255,255,255,.2)"; c.fillRect(20, 88, 120, 3); c.fillStyle = "#ff5a3c"; c.fillRect(20, 88, 120 * (1 - (f.t % 30) / 30), 3); }
