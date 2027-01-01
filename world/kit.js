@@ -20,12 +20,15 @@ export function screen(m, w, parent, z) {
   const ms = new THREE.MeshBasicMaterial({ map: tex }), f = new THREE.Mesh(face(w, w * .625, w * .07), ms); f.position.z = z; parent.add(f); return { cv, tex, ms };
 }
 // Optional size and build. Anyone not listed is size 1, built to suit their kind of body.
-const SIZE = { baymax: 1.3, "wall-e": .82, "t-800": 1.12, chi: .88, "iron-giant": 2.1, "r2-d2": .72, "johnny-5": .95, roz: 1.1 };
-const BUILD = { "iron-giant": "walker", roz: "walker", "r2-d2": "barrel" };
+const SIZE = { baymax: 1.3, "wall-e": .82, "t-800": 1.12, chi: .88, "iron-giant": 2.1, "r2-d2": .72, "johnny-5": .95, roz: 1.1, "c-3po": .88, marvin: .78, rosey: .9, tars: .95, ultron: 1.3, mother: 1.15, gort: 1.75, m3gan: .76 };
+const BUILD = { "iron-giant": "walker", roz: "walker", "r2-d2": "barrel", "c-3po": "walker", marvin: "walker", ultron: "walker", mother: "walker", gort: "walker", tars: "slab", kitt: "car" };
+// Optional coat and hair colours for people. Without a coat they wear their group's colour. long = hair down the back.
+const COAT = { "roy-batty": "#2c2f38", data: "#b5862a", motoko: "#8a6fc4", connor: "#5b6b78", vivy: "#3a68b8", chi: "#e39ab2", ava: "#9aa3a8", "t-800": "#2a2d33", m3gan: "#b98f62", ash: "#8fa6b4", maria: "#b88f38", boomers: "#3d5f9e" };
+const HAIR = { "roy-batty": ["#efe8d2"], data: ["#33261b"], motoko: ["#6a55b8", 1], connor: ["#4a3122"], vivy: ["#4d8ae0", 1], chi: ["#ecd7a4", 1], m3gan: ["#8a6242", 1], ash: ["#5b4938"] };
 export function makeBody(m, root) {
   const k = SIZE[m.id] || 1, build = BUILD[m.id] || { Robot: "tracks", Vehicle: "legs" }[m.kind] || "person", base = m.eye[1].bg || m.eye[1].skin || "#2a3138";
   const body = new THREE.Group(), head = new THREE.Group(), arms = [], legs = []; body.scale.setScalar(k); root.add(body); body.add(head);
-  const col = mat(base, { roughness: .6 }), two = mat(new THREE.Color(base).multiplyScalar(.45), { roughness: .6 }), suit = mat(new THREE.Color(TINT[window.CLUSTERS.of[m.id]]).multiplyScalar(.42), { roughness: .85 }), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 14), ball = r => new THREE.SphereGeometry(r, 14, 10);
+  const col = mat(base, { roughness: .6 }), two = mat(new THREE.Color(base).multiplyScalar(.45), { roughness: .6 }), suit = mat(COAT[m.id] || new THREE.Color(TINT[window.CLUSTERS.of[m.id]]).multiplyScalar(.42), { roughness: .85 }), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 14), ball = r => new THREE.SphereGeometry(r, 14, 10);
   const arm = (x, y, z, draw) => { const a = new THREE.Group(); a.position.set(x, y, z); body.add(a); draw(a); arms.push(a); };
   if (build === "tracks") { // rounded torso on tracks
     for (const s of [-1, 1]) { mesh(rbox(.3, .36, .86, .16), M.dark, s * .44, .19, 0, body); arm(s * .62, 1.02, .05, a => { mesh(cap(.09, .42), two, 0, -.26, .08, a).rotation.x = -.35; mesh(ball(.13), col, 0, -.54, .2, a); }); }
@@ -36,6 +39,10 @@ export function makeBody(m, root) {
   } else if (build === "barrel") { // a drum on two rolling feet
     mesh(new THREE.CylinderGeometry(.46, .46, .9, 24), mat("#d9dee2", { roughness: .5 }), 0, .82, 0, body); mesh(new THREE.CylinderGeometry(.47, .47, .12, 24), col, 0, 1.08, 0, body); mesh(rbox(.4, .3, .06, .03), col, 0, .72, .45, body);
     for (const s of [-1, 1]) { mesh(rbox(.16, .82, .26, .06), col, s * .55, .72, 0, body); mesh(rbox(.24, .22, .52, .08), M.steel, s * .55, .14, 0, body); } head.position.y = 1.62;
+  } else if (build === "slab") { // four metal planks. The outer two swing when it walks
+    for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(s * .76, 1.9, 0); body.add(l); mesh(rbox(.3, 1.9, .42, .04), M.steel, 0, -.94, 0, l); legs.push(l); mesh(rbox(.56, 1.1, .4, .04), M.steel, s * .29, .56, 0, body); mesh(rbox(.56, .34, .4, .04), M.steel, s * .29, 2.02, 0, body); } head.position.set(0, 1.46, .02);
+  } else if (build === "car") { // the face is the front of the car
+    const gloss = mat("#15171c", { roughness: .22, metalness: .4 }); mesh(rbox(1.9, .62, 3.9, .22), gloss, 0, .62, -1.2, body); mesh(rbox(1.5, .52, 1.9, .24), mat("#2c3a4a", { roughness: .15 }), 0, 1.1, -1.5, body); mesh(rbox(1.35, .1, 1.4, .05), gloss, 0, 1.36, -1.5, body); for (const s of [-1, 1]) { for (const z of [0, -2.4]) mesh(new THREE.CylinderGeometry(.36, .36, .26, 22), M.dark, s * .86, .36, z, body).rotation.z = Math.PI / 2; mesh(rbox(.26, .16, .06, .03), new THREE.MeshBasicMaterial({ color: "#fff3d0" }), s * .76, .62, .76, body); } head.position.set(0, .7, .64); head.scale.setScalar(.8);
   } else if (build === "legs") { // low body on four legs
     for (const s of [-1, 1]) for (const f of [-1, 1]) { const l = new THREE.Group(); body.add(l); mesh(cap(.1, .5), two, s * .68, .52, f * .46, l).rotation.z = s * .75; mesh(cap(.09, .42), M.steel, s * .92, .3, f * .56, l).rotation.z = -s * .12; legs.push(l); }
     mesh(rbox(1.2, .62, 1.16, .3), col, 0, .82, -.06, body); mesh(ball(.4), two, 0, 1.02, -.62, body); head.position.set(0, 1.36, .22);
@@ -44,5 +51,27 @@ export function makeBody(m, root) {
     mesh(rbox(.72, .78, .42, .2), suit, 0, 1.06, 0, body); mesh(new THREE.CylinderGeometry(.1, .12, .2, 12), col, 0, 1.52, 0, body); head.position.y = 1.9;
   }
   mesh(rbox(1.2, .8, .5, .2), col, 0, 0, 0, head);
+  if (HAIR[m.id]) { const [c, long] = HAIR[m.id], h = mat(c, { roughness: .9 }); mesh(rbox(1.28, .3, .6, .14), h, 0, .34, -.02, head); mesh(rbox(1.28, .74, .22, .1), h, 0, .08, -.22, head); if (long) { mesh(rbox(1.1, 1.3, .2, .1), h, 0, -.5, -.3, head); for (const s of [-1, 1]) mesh(rbox(.16, .95, .3, .07), h, s * .63, -.1, .02, head); } }
   return { body, head, arms, legs, build, k, s: screen(m, 1.06, head, .262), top: (head.position.y + .65) * k };
+}
+// many small things, drawn in one go
+export function scatter(scene, geo, material, list) {
+  const m = new THREE.InstancedMesh(geo, material, list.length), o = new THREE.Object3D(), c = new THREE.Color();
+  list.forEach((p, i) => { o.position.set(p.x, p.y, p.z); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); o.scale.set(p.sx || 1, p.sy || 1, p.sz || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(p.c)); });
+  m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
+}
+/* ---- rooms and ways out ---- */
+export function room(scene, { hw, H = 5.4, back = -6.5, wall, low, trim }) {
+  const w = mat(wall), l = mat(low), t = mat(trim); mesh(box(hw * 2 + .8, H, .4), w, 0, H / 2, back - .2, scene); mesh(box(hw * 2, 1, .5), l, 0, .5, back - .17, scene); mesh(box(hw * 2, .09, .56), t, 0, 1.02, back - .16, scene);
+  for (const s of [-1, 1]) { mesh(box(.4, H, 17), w, s * (hw + .2), H / 2, back + 8.5, scene); mesh(box(.5, 1, 17), l, s * (hw + .17), .5, back + 8.5, scene); mesh(box(.56, .09, 17), t, s * (hw + .16), 1.02, back + 8.5, scene); }
+}
+// A glowing doorway in a side wall. side is -1 for left, 1 for right.
+export function sideDoor(scene, side, hw, z, to, name, text, color) {
+  const g = new THREE.Group(), x = side * hw; scene.add(g); mesh(box(.2, 3.3, 2.5), M.wood, x, 1.65, z, g); mesh(box(.26, 3, 2.2), new THREE.MeshBasicMaterial({ color }), x, 1.5, z, g).castShadow = false; for (const k of [-.1, .1]) mesh(new THREE.SphereGeometry(.07, 10, 8), M.brass, x - side * .18, 1.35, z + k, g);
+  mesh(box(.5, .06, .06), M.brass, x - side * .3, 4.05, z, g); sign(text, 2.3, g, x - side * 1.25, 3.75, z); pool(scene, x - side * 1.6, z, 2.4, color, .5); return { to, label: "Go to the " + name, x: x - side * .9, z, root: g, top: 3 };
+}
+// A signpost at the edge of an outdoor place.
+export function post(scene, x, z, to, name, text, color) {
+  const g = new THREE.Group(); scene.add(g); mesh(box(.14, 2.3, .14), M.wood, x, 1.15, z, g); sign(text, 2.1, g, x - Math.sign(x) * .5, 2.1, z + .1); const arrow = mesh(new THREE.ConeGeometry(.3, .5, 3), new THREE.MeshBasicMaterial({ color }), x + Math.sign(x) * .2, 1.45, z + .1, g); arrow.rotation.z = -Math.sign(x) * Math.PI / 2; arrow.castShadow = false;
+  pool(scene, x, z + .2, 2, color, .55); return { to, label: "Go to the " + name, x: x - Math.sign(x) * .5, z: z + .7, root: g, top: 2.5 };
 }

@@ -15,8 +15,8 @@ $("#count").textContent = M.length;
 /* ---- eyes: every canvas on screen is drawn from one loop ---- */
 const live = new Map(), seen = new Set();
 const io = new IntersectionObserver(es => es.forEach(e => { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); if (e.isIntersecting) paint(e.target, performance.now()); }), { rootMargin: "80px" });
-let pixel = false, mx = innerWidth / 2, my = innerHeight / 2, moved = -1e9;
-const size = cv => { const w = pixel ? 64 : Math.min(960, Math.max(120, Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)))), h = Math.round(w * .625); if (cv.width !== w) { cv.width = w; cv.height = h; } };
+let mx = innerWidth / 2, my = innerHeight / 2, moved = -1e9;
+const size = cv => { const w = Math.min(960, Math.max(120, Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)))), h = Math.round(w * .625); if (cv.width !== w) { cv.width = w; cv.height = h; } };
 function eye(cv, m, host) {
   const s = live.get(cv) || { gx: 0, gy: 0, hot: 0 }; s.m = m; s.host = host || s.host || cv; live.set(cv, s); io.observe(cv); return cv;
 }
@@ -31,7 +31,7 @@ function paint(cv, now) {
   s.gx += (tx - s.gx) * .22; s.gy += (ty - s.gy) * .22;
   const hot = s.host.matches(":hover, :focus-visible") ? 1 : 0; s.hot += (hot - s.hot) * .25;
   const p = (t + i * 1.37) % (4 + i % 4), open = still.matches || !EYE_BLINKS.has(s.m.eye[0]) || p > .22 ? 1 : Math.abs(p - .11) / .11;
-  drawEye(cv, s.m.eye, { t: still.matches ? 1 : t, gx: s.gx, gy: s.gy, hot: s.hot, open }, pixel);
+  drawEye(cv, s.m.eye, { t: still.matches ? 1 : t, gx: s.gx, gy: s.gy, hot: s.hot, open });
 }
 let last = 0;
 function loop(now) { if (!still.matches && now - last > 38) { last = now; seen.forEach(cv => paint(cv, now)); } requestAnimationFrame(loop); }
@@ -66,9 +66,6 @@ function wall() {
   sweep();
 }
 let wait; $("#q").addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(wall, 120); }); $("#group").addEventListener("change", wall);
-$("#pixel").addEventListener("change", e => { pixel = e.target.checked; document.body.classList.toggle("pixelated", pixel);
-  // A canvas keeps its first context, so swap each one for a fresh copy.
-  for (const [cv, s] of [...live]) { const n = canvas(); cv.replaceWith(n); live.delete(cv); seen.delete(cv); io.unobserve(cv); eye(n, s.m, s.host === cv ? n : s.host); } });
 const random = () => { location.hash = M[Math.floor(Math.random() * M.length)].id; };
 $("#lucky").addEventListener("click", random);
 
@@ -113,7 +110,7 @@ function open(m) {
   R.append(h, src, el("p", "who", m.who));
   const look = el("a", "look", m.wiki ? "See the original look on Wikipedia" : "See the original look (image search)"); look.target = "_blank"; look.rel = "noopener noreferrer";
   look.href = m.wiki ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(m.wiki.replace(/ /g, "_")) : "https://duckduckgo.com/?iax=images&ia=images&q=" + encodeURIComponent(`${m.name.replace(/ \(.*/, "")} ${m.from} ${m.medium}`);
-  look.append(el("span", "sr", ", opens in a new tab")); L.append(look); if (m.talk) { const v = el("a", "visit", m.home === "yard" ? "Visit them in the scrapyard" : "Talk to them in the museum"); v.href = "world/#" + m.id; R.append(v); } [["How you would build it", m.build], ["What it does", m.does], ["What it does to the rest of us", m.society], ["Closest thing today", m.today]].forEach(([a, b]) => R.append(el("h3", "", a), el("p", "", b)));
+  look.append(el("span", "sr", ", opens in a new tab")); L.append(look); if (m.talk) { const v = el("a", "visit", "Visit them " + ({ yard: "in the scrapyard", street: "on the neon street", bunker: "in the test bunker", cavern: "in the server cavern" }[m.home] || "in the cosy house")); v.href = "world/#" + m.id; R.append(v); } [["How you would build it", m.build], ["What it does", m.does], ["What it does to the rest of us", m.society], ["Closest thing today", m.today]].forEach(([a, b]) => R.append(el("h3", "", a), el("p", "", b)));
   R.append(el("h3", "", "Most like")); const near = el("div", "near"), d = n => n.s.reduce((t, v, i) => t + (v - m.s[i]) ** 2, 0); near.append(...M.filter(n => n !== m).sort((a, b) => d(a) - d(b)).slice(0, 3).map(tile)); R.append(near);
   s.append(L, R); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; h.focus({ preventScroll: true }); document.title = `${m.name} | Made Minds`; sweep();
 }

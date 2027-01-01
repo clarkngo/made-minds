@@ -1,20 +1,15 @@
 // The scrapyard: an overgrown habitat for machines with heart. Dusk first, then fireflies.
 // Residents potter about on their own and stop when you come close.
 import * as THREE from "three";
-import { M, TINT, box, makeBody, mat, mesh as put, paint, pool, rbox, sign } from "./kit.js";
+import { makeLife } from "./life.js";
+import { M, TINT, box, makeBody, mat, mesh as put, paint, pool, post, rbox, scatter as spread, sign } from "./kit.js";
 
 export function yard(scene, cast) {
 const mesh = (g, m, x, y, z, parent = scene) => put(g, m, x, y, z, parent), groups = window.CLUSTERS, hw = 13, { lerp, clamp } = THREE.MathUtils;
 let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); }, pick = a => a[Math.floor(rnd(0, a.length))];
+const scatter = (...a) => spread(scene, ...a);
 const solids = [], solid = (x, z, r) => solids.push({ x, z, r }); // round things nobody can walk through
 const dusk = new THREE.Color("#d9a98a"), dark = new THREE.Color("#121b30"); scene.background = dusk.clone(); scene.fog = new THREE.Fog(dusk.clone(), 20, 44);
-
-/* ---- many small things, drawn in one go ---- */
-function scatter(geo, material, list) {
-  const m = new THREE.InstancedMesh(geo, material, list.length), o = new THREE.Object3D(), c = new THREE.Color();
-  list.forEach((p, i) => { o.position.set(p.x, p.y, p.z); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); o.scale.set(p.sx || 1, p.sy || 1, p.sz || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(p.c)); });
-  m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
-}
 
 /* ---- ground ---- */
 const dirt = paint(512, 512, (c, w) => { c.fillStyle = "#75803f"; c.fillRect(0, 0, w, w); c.filter = "blur(9px)"; const blot = (x, y, r) => { for (const i of [-w, 0, w]) for (const j of [-w, 0, w]) { c.beginPath(); c.arc(x + i, y + j, r, 0, 7); c.fill(); } }; for (let i = 0; i < 70; i++) { c.fillStyle = pick(["#6a8040", "#7d8f4a", "#94845c", "#83744f", "#5f7a3c", "#8a9a52"]); blot(rnd(0, w), rnd(0, w), rnd(14, 52)); } c.filter = "none"; for (let i = 0; i < 260; i++) { c.fillStyle = pick(["#9a8662", "#54472f", "#87935a"]); blot(rnd(0, w), rnd(0, w), rnd(.8, 2.2)); } });
@@ -45,9 +40,11 @@ solid(7.2, -6, 1.3); solid(9.3, -6.2, 1.3); leaves.push(...[-1.5, -.6, .9].map(x
 const BOOK = ["#a8433a", "#3f6f9a", "#d2a23f", "#4d7a50", "#7d5a96", "#d8cfb8"], books = []; for (const [x, z, n] of [[5.3, -3.9, 9], [5.75, -4.6, 5], [8.6, -3.7, 12], [8.9, -4.4, 6]]) { for (let i = 0; i < n; i++) books.push({ x: x + rnd(-.05, .05), y: .05 + i * .1, z: z + rnd(-.05, .05), ry: rnd(-.4, .4), c: pick(BOOK) }); solid(x, z, .3); } scatter(rbox(.52, .09, .38, .02), mat("#ffffff"), books);
 scatter(rbox(1, 1, 1, .07), mat("#ffffff", { roughness: .65, metalness: .2 }), blocks); scatter(new THREE.TorusGeometry(.38, .15, 8, 18), mat("#ffffff"), tyres); scatter(new THREE.IcosahedronGeometry(.62, 1), mat("#ffffff", { roughness: 1, flatShading: true }), leaves);
 
-/* ---- the museum's back door ---- */
-const house = new THREE.Group(); scene.add(house); mesh(box(6.4, 5, 4), M.wall, -11.2, 2.5, -6.1, house); mesh(box(6.7, .3, 4.3), M.low, -11.2, 5.05, -6.1, house); mesh(box(6.5, .8, 4.1), M.low, -11.2, .4, -6.1, house);
-const door = new THREE.Group(); scene.add(door); mesh(box(1.9, 2.9, .16), M.wood, -10.4, 1.45, -4.02, door); for (const k of [-.43, .43]) mesh(box(.8, 2.6, .16), M.low, -10.4 + k, 1.35, -3.98, door); for (const k of [-.1, .1]) mesh(new THREE.SphereGeometry(.06, 10, 8), M.brass, -10.4 + k, 1.3, -3.86, door); sign("Night museum", 2.5, door, -10.4, 3.4, -3.95);
+/* ---- the cosy house from outside, and the way to the street ---- */
+const home = new THREE.Group(), plank = mat("#e3cfa6"), roof = mat("#9a4a35"), sill = mat("#6f4a30"); scene.add(home); mesh(box(6.4, 4.2, 4), plank, -11.2, 2.1, -6.1, home); mesh(box(6.5, .6, 4.1), mat("#8d7a68"), -11.2, .3, -6.1, home); { const t = mesh(box(7.2, .3, 3.1), roof, -11.2, 5, -5.05, home); t.rotation.x = .62; const u = mesh(box(7.2, .3, 3.1), roof, -11.2, 5, -7.3, home); u.rotation.x = -.62; } mesh(box(.7, 1.6, .7), mat("#8a5a48"), -9.3, 5.9, -6.6, home);
+mesh(box(1.5, 1.3, .1), sill, -12.6, 2.1, -4.07, home); const pane = mesh(box(1.3, 1.1, .12), new THREE.MeshBasicMaterial({ color: "#ffd48a" }), -12.6, 2.1, -4.05, home); pane.castShadow = false; mesh(box(.06, 1.1, .14), sill, -12.6, 2.1, -4.03, home);
+const door = new THREE.Group(); scene.add(door); mesh(box(1.7, 2.8, .16), sill, -10.4, 1.4, -4.02, door); mesh(box(1.4, 2.6, .2), mat("#3f7f78"), -10.4, 1.3, -4, door); mesh(new THREE.SphereGeometry(.07, 10, 8), M.brass, -9.9, 1.25, -3.86, door); sign("Cosy house", 2.1, door, -10.4, 3.25, -3.95);
+const way = post(scene, 12.1, 5.2, "street", "neon street", "Neon street", "#ff4fa8");
 
 /* ---- light: a low sun, then bulbs and fireflies ---- */
 const hemi = new THREE.HemisphereLight("#ffe6d2", "#7d8560", 2); scene.add(hemi); const sun = new THREE.DirectionalLight("#ffca96", 2.6); sun.position.set(-12, 9, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 14, bottom: -14, near: 1, far: 50 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun);
@@ -70,35 +67,19 @@ const cubes = SLOTS.map((s, i) => { const c = mesh(cubeGeo, cubeMats[i % 6], ...
 const down = mat("#e6c34c"), beak = mat("#d9792b"), goslings = Array.from({ length: 5 }, () => { const g = new THREE.Group(); scene.add(g); const b = mesh(new THREE.SphereGeometry(.13, 12, 9), down, 0, .17, 0, g); b.scale.z = 1.25; mesh(new THREE.SphereGeometry(.085, 12, 9), down, 0, .36, .1, g); const k = mesh(new THREE.ConeGeometry(.03, .08, 6), beak, 0, .35, .2, g); k.rotation.x = Math.PI / 2; return g; }), trail = []; if (roz) for (let i = 0; i < 90; i++) trail.push([roz.x + i * .04 + .2, roz.z - i * i * .0004]); else goslings.forEach(g => { g.visible = false; });
 
 const open = (x, z, pad = .3) => Math.abs(x) < hw - .5 && z > -6 && z < 6.6 && !(x < -7.6 && z < -3.6) && !solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + pad);
-const clear = (e, x, z) => open(x, z, e.r * .6) && !exhibits.some(o => o !== e && Math.hypot(o.x - x, o.z - z) < o.r + e.r);
-function arrive(e, w) { // what to do on reaching a goal
-  if (e.life.job !== "stack") { e.wait = 1 + Math.random() * 3; return; }
+const live = makeLife(exhibits, open, { plan: {
+  stack(e) { e.leg ||= "source"; return e.leg === "tower" ? [TOWER[0] - .2, TOWER[1] + 1.25] : [SOURCE[0] + 1.1, SOURCE[1] - 1.3]; },
+  lead(e) { const a = Math.atan2(e.z - POND.z, e.x - POND.x) + .5; return [POND.x + Math.cos(a) * 2.9, POND.z + Math.sin(a) * 2.9]; },
+}, arrive: { lead: () => true, stack(e, w) {
   const atTower = e.leg === "tower"; e.wait = .8;
   if (atTower) { if (taking) { cubes[--stacked].visible = false; } else cubes[stacked++].visible = true; } carried.visible = atTower === taking; // he picks up at one end and puts down at the other
   if (atTower && (stacked === cubes.length || stacked === 0)) { taking = stacked > 0; carried.visible = false; } // full: carry it all back. Empty: start again
   if (Math.hypot(e.x - w.you.x, e.z - w.you.z) < 9) w.sound.clank(w.side(e.x)); e.leg = atTower ? "source" : "tower";
-}
-function plan(e) {
-  const L = e.life;
-  if (L.job === "stack") { e.leg ||= "source"; return e.leg === "tower" ? [TOWER[0] - .2, TOWER[1] + 1.25] : [SOURCE[0] + 1.1, SOURCE[1] - 1.3]; }
-  if (L.job === "lead") { const a = Math.atan2(e.z - POND.z, e.x - POND.x) + .5; return [POND.x + Math.cos(a) * 2.9, POND.z + Math.sin(a) * 2.9]; }
-  for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, d = Math.random() * L.range, p = [L.at[0] + Math.cos(a) * d, L.at[1] + Math.sin(a) * d]; if (clear(e, ...p)) return p; } return null;
-}
-function live(e, dt, w) {
-  const L = e.life; if (!L.job) return; const away = Math.hypot(e.x - w.you.x, e.z - w.you.z), stop = w.still || w.talking === e || w.then === e || away < e.r + 1.5; let going = false;
-  if (!stop && (e.wait -= dt) < 0) {
-    e.goal ||= plan(e);
-    if (e.goal) { const dx = e.goal[0] - e.x, dz = e.goal[1] - e.z, l = Math.hypot(dx, dz), s = Math.min(l, L.speed * dt);
-      if (l < .08) { e.goal = null; if (L.job !== "lead") arrive(e, w); going = L.job === "lead"; }
-      else { const a = Math.atan2(dx, dz); for (const off of [0, .6, -.6, 1.2, -1.2]) { const x = e.x + Math.sin(a + off) * s, z = e.z + Math.cos(a + off) * s; if (clear(e, x, z)) { e.x = x; e.z = z; e.heading = a + off; going = true; break; } }
-        if (!going) { e.jam = (e.jam || 0) + dt; if (e.jam > 1.5) { e.jam = 0; e.goal = null; e.wait = 1; } } else e.jam = 0; } }
-  }
-  if (!going && (stop || e.wait > .5)) e.heading = null; e.pace = lerp(e.pace, going ? 1 : 0, 1 - Math.exp(-dt * 8)); e.stride += dt * L.speed * 6 * e.pace; e.root.position.set(e.x, Math.abs(Math.sin(e.stride)) * .035 * e.pace, e.z);
-}
+} } });
 const warm = new THREE.Color("#ffca96"), moonlit = new THREE.Color("#8fabff"), skyDay = new THREE.Color("#ffe6d2"), skyNight = new THREE.Color("#5f7cc0");
 return {
   exhibits, hw, solids, torch: .35, start: [-2.6, 4.4], tune: "yard", camZ: [-3.2, 3.2], asleep: 1, pitch: .4, far: 2.5,
-  doors: [{ to: "museum", label: "Go in to the night museum", x: -10.4, z: -3, root: door, top: 3 }],
+  doors: [{ to: "house", label: "Go in to the cosy house", x: -10.4, z: -3, root: door, top: 3 }, way],
   done: "You have met everyone out here. The fireflies came out to see who was talking.",
   free: (x, z) => open(x, z),
   nearest(x, z) { x = clamp(x, -hw + .6, hw - .6); z = clamp(z, -5.9, 6.5); if (x < -7.5 && z < -3.5) z = -3.5; for (const s of solids) { const d = Math.hypot(x - s.x, z - s.z) || .01, n = s.r + .35; if (d < n) { x = s.x + (x - s.x) / d * n; z = s.z + (z - s.z) / d * n; } } return [x, z]; },

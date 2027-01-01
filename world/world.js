@@ -1,19 +1,22 @@
-// Walking, talking and the camera. Each place (museum.js, yard.js) builds its own scenery and residents.
-// Anyone in data/minds.js with `talk` lines lives somewhere: in their `home`, or else in the museum.
+// Walking, talking and the camera. Each place (house, yard, street, bunker, cavern) has its own file and builds its own scenery and residents.
+// Anyone in data/minds.js with `talk` lines lives in their `home`, or else in the house.
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { M, box, mat, mesh, rbox } from "./kit.js";
-import { museum } from "./museum.js";
+import { M, TINT, mat, mesh, rbox, screen } from "./kit.js";
+import { house } from "./house.js";
+import { bunker } from "./bunker.js";
+import { cavern } from "./cavern.js";
 import { yard } from "./yard.js";
+import { street } from "./street.js";
 import { makeSound } from "./sound.js";
 
 const $ = id => document.getElementById(id), { clamp, lerp } = THREE.MathUtils;
-const PLACES = { museum, yard }, NAMES = { museum: "Night museum", yard: "Scrapyard" }, homeOf = m => m.home || "museum", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), param = new URLSearchParams(location.search).get("at");
-const here = asked ? homeOf(asked) : PLACES[param] ? param : "museum", cast = window.MINDS.filter(m => m.talk && homeOf(m) === here), groups = window.CLUSTERS, still = matchMedia("(prefers-reduced-motion: reduce)");
-const ASK = ["What would you do in our world?", "Should we build you?", "What do you want?"];
+const PLACES = { house, yard, street, bunker, cavern }, NAMES = { house: "cosy house", yard: "scrapyard", street: "neon street", bunker: "test bunker", cavern: "server cavern" }, homeOf = m => m.home || "house", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), query = new URLSearchParams(location.search), param = query.get("at");
+const here = asked ? homeOf(asked) : Object.hasOwn(PLACES, param) ? param : "house", cast = window.MINDS.filter(m => m.talk && homeOf(m) === here), groups = window.CLUSTERS, still = matchMedia("(prefers-reduced-motion: reduce)");
+const ASK = ["What would you do in the real world?", "Should people build you?", "What do you want?"];
 
 /* ---- renderer ---- */
 const canvas = $("gl"), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -22,31 +25,34 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, 1, .1, 80);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), .38, .5, .82)); composer.addPass(new OutputPass());
-let pixel = false;
 function resize() {
-  const w = innerWidth, h = innerHeight, pr = pixel ? 1 / Math.max(2, Math.round(Math.min(w, h * 1.4) / 300)) : Math.min(devicePixelRatio || 1, 1.6);
+  const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, 1.6);
   renderer.setPixelRatio(pr); composer.setPixelRatio(pr); renderer.setSize(w, h, false); composer.setSize(w, h);
-  canvas.style.imageRendering = pixel ? "pixelated" : ""; camera.aspect = w / h; camera.fov = w / h < .8 ? 50 : 36; camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.fov = w / h < .8 ? 50 : 36; camera.updateProjectionMatrix();
 }
 addEventListener("resize", resize);
 
 /* ---- where we are ---- */
 await document.fonts.load("800 40px Archivo").catch(() => {}); // the signs are painted with it
-const place = PLACES[here](scene, cast), { exhibits, hw } = place; document.title = "Made Minds: " + (here === "yard" ? "the scrapyard" : "the night museum");
+const place = PLACES[here](scene, cast), { exhibits, hw } = place; document.title = "Made Minds: " + "the " + NAMES[here];
 const torch = new THREE.SpotLight("#ffe3b0", 60 * place.torch, 11, .48, .6, 1.5); scene.add(torch, torch.target);
 let store = {}; try { store = JSON.parse(sessionStorage.getItem("met") || "{}"); } catch {}
 exhibits.forEach((e, i) => { Object.assign(e, { i, awake: place.asleep, met: !!store[e.m.id], gx: 0, gy: 0, hot: 0, asked: new Set() }); e.root.traverse(o => { o.userData.e = e; }); });
 place.doors.forEach(d => d.root.traverse(o => { o.userData.door = d; }));
 
-/* ---- you, the night guard ---- */
-const you = { x: place.start[0], z: place.start[1], dir: Math.PI, walk: 0, goal: null, root: new THREE.Group() }; scene.add(you.root);
-{ const coat = mat("#31507a"), skin = mat("#b98563"), g = you.root; you.legs = [-1, 1].map(s => { const l = new THREE.Group(); l.position.set(s * .11, .46, 0); g.add(l); mesh(new THREE.CapsuleGeometry(.085, .26, 4, 10), M.dark, 0, -.22, 0, l); mesh(rbox(.17, .1, .27, .05), M.dark, 0, -.41, .04, l); return l; });
-  mesh(rbox(.5, .58, .33, .15), coat, 0, .74, 0, g); mesh(box(.51, .06, .34), M.brass, 0, .56, 0, g); mesh(new THREE.SphereGeometry(.2, 18, 14), skin, 0, 1.2, 0, g); mesh(new THREE.CylinderGeometry(.24, .2, .14, 20), coat, 0, 1.35, 0, g); mesh(rbox(.3, .03, .18, .015), M.dark, 0, 1.29, .2, g);
-  const a = mesh(new THREE.CapsuleGeometry(.07, .28, 4, 10), coat, .29, .8, .16, g); a.rotation.x = -1.2; const b = mesh(new THREE.CylinderGeometry(.07, .05, .26, 12), M.steel, .29, .86, .42, g); b.rotation.x = Math.PI / 2; const lens = new THREE.Mesh(new THREE.CircleGeometry(.065, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.5, 1.7) })); lens.position.set(.29, .86, .56); g.add(lens);
-  mesh(new THREE.CapsuleGeometry(.07, .3, 4, 10), coat, -.3, .7, 0, g); }
+/* ---- you: a small robot who wants to meet everyone ---- */
+const EYES = ["twin", { c: "#ffe2a0", r: 17, gap: 34, bg: "#1c2529" }];
+const you = { x: place.start[0], z: place.start[1], dir: .25, idle: 0, walk: 0, goal: null, gx: 0, root: new THREE.Group(), head: new THREE.Group(), bob: new THREE.Group() }; scene.add(you.root);
+{ const g = you.root, coral = mat("#e9684a", { roughness: .5 }), pale = mat("#f1e4cf", { roughness: .6 }), h = you.head, ball = r => new THREE.SphereGeometry(r, 18, 14);
+  you.legs = [-1, 1].map(s => { const l = new THREE.Group(); l.position.set(s * .14, .34, 0); g.add(l); mesh(new THREE.CapsuleGeometry(.055, .14, 4, 10), M.steel, 0, -.12, 0, l); mesh(rbox(.2, .13, .3, .06), coral, 0, -.27, .04, l); return l; });
+  mesh(rbox(.56, .46, .44, .19), coral, 0, .55, 0, g); mesh(rbox(.3, .2, .05, .02), pale, 0, .55, .21, g); mesh(rbox(.3, .28, .14, .06), pale, 0, .57, -.26, g); // a little backpack
+  for (const s of [-1, 1]) { const a = mesh(new THREE.CapsuleGeometry(.05, .2, 4, 10), M.steel, s * .33, .5, .03, g); a.rotation.z = s * .22; mesh(ball(.075), coral, s * .36, .36, .05, g); }
+  h.position.y = .84; g.add(h); mesh(rbox(.86, .6, .5, .2), coral, 0, .28, 0, h); you.face = screen(null, .74, h, .257); for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(.11, .11, .08, 18), pale, s * .45, .28, 0, h).rotation.z = Math.PI / 2;
+  you.bob.position.y = .57; h.add(you.bob); mesh(new THREE.CylinderGeometry(.014, .02, .28, 6), M.steel, 0, .14, 0, you.bob); you.tip = new THREE.MeshBasicMaterial(); mesh(ball(.065), you.tip, 0, .31, 0, you.bob).castShadow = false; }
 
 /* ---- talking ---- */
 let talking = null, ended = exhibits.every(e => e.met), morning = ended ? 1 : 0;
+{ const d = place.doors.find(d => d.to === query.get("from")); if (d) for (const a of [0, .5, -.5, 1, -1]) { const t = Math.atan2(-d.x, 3 - d.z) + a, x = d.x + Math.sin(t) * 2, z = d.z + Math.cos(t) * 2; if (place.free(x, z)) { you.x = x; you.z = z; break; } } } // come in by the door you used
 const button = (text, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = fn; return b; };
 const count = () => exhibits.filter(e => e.met).length, showMet = () => { $("met").textContent = `${count()} of ${exhibits.length} met`; };
 const sound = makeSound({ tune: place.tune, major: ended }), side = x => clamp((x - you.x) / 7, -.8, .8);
@@ -63,11 +69,11 @@ function bye() {
 }
 const spotOf = e => e.spot || (() => { // beside them, towards the front where there is room
   const d = e.r + .75; for (const a of [.75, -.75, .2, -.2, 1.4, -1.4, 2.4, -2.4, 3.1]) { const s = [e.x - Math.sin(a) * d, e.z + Math.cos(a) * d]; if (free(...s)) return s; } return [e.x, e.z + d]; })();
-const travel = d => { sound.door(); document.body.classList.add("leaving"); setTimeout(() => { location.href = "?at=" + d.to; }, 450); };
+const travel = d => { sound.door(); document.body.classList.add("leaving"); setTimeout(() => { location.href = "?at=" + d.to + "&from=" + here; }, 450); };
 const visit = e => { bye(); [you.x, you.z] = spotOf(e); you.goal = null; look.set(you.x, .8, you.z); talk(e); };
 const approach = e => { if (Math.hypot(e.x - you.x, e.z - you.z) < e.reach) return talk(e); you.goal = [...spotOf(e)]; you.then = e; you.stuck = 0; };
 $("l-items").append(...exhibits.map(e => { const b = button("", () => { $("list").close(); visit(e); }), n = document.createElement("b"), s = document.createElement("span"); n.textContent = e.m.name; s.textContent = e.m.from; b.append(n, s); return b; }));
-for (const k in PLACES) if (k !== here) $("l-items").append((() => { const b = button("", () => travel({ to: k })), n = document.createElement("b"); n.textContent = "Go to the " + NAMES[k].toLowerCase(); b.append(n); b.dataset.place = k; return b; })());
+for (const k in PLACES) if (k !== here) $("l-items").append((() => { const b = button("", () => travel({ to: k })), n = document.createElement("b"); const all = window.MINDS.filter(m => m.talk && homeOf(m) === k), s = document.createElement("span"); n.textContent = "Go to the " + NAMES[k]; s.textContent = `${all.filter(m => store[m.id]).length} of ${all.length} met`; b.append(n, s); b.dataset.place = k; return b; })());
 $("listBtn").onclick = () => { bye(); [...$("l-items").children].slice(0, exhibits.length).forEach((b, i) => { b.lastChild.textContent = exhibits[i].m.from + (exhibits[i].met ? ", met" : ""); }); $("list").showModal(); }; $("listX").onclick = () => $("list").close();
 const use = n => n.to ? travel(n) : talk(n); $("tip").onclick = () => near && use(near);
 const savedSound = (() => { try { return localStorage.getItem("museum-sound"); } catch { return null; } })();
@@ -75,7 +81,6 @@ $("sound").checked = savedSound !== "off"; sound.toggle($("sound").checked);
 $("sound").onchange = e => { sound.start(); sound.toggle(e.target.checked); try { localStorage.setItem("museum-sound", e.target.checked ? "on" : "off"); } catch {} };
 for (const n of ["pointerup", "keydown"]) addEventListener(n, () => { if (sound.on) sound.start(); }, { capture: true });
 document.addEventListener("visibilitychange", () => sound.pause(document.hidden));
-$("pixel").onchange = e => { pixel = e.target.checked; resize(); };
 
 /* ---- input: keys, or point at where to go ---- */
 const keys = new Set(), MOVE = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
@@ -114,15 +119,19 @@ function update(dt) {
     if (you.goal && moved < s * .6) { // something is in the way: find a route round it, and look again if it moves
       you.stuck = (you.stuck || 0) + dt; if (!you.path || (you.retry -= dt) < 0) { you.path = route(...you.goal); you.pathFor = you.goal; you.retry = .4; }
       if (you.stuck > 4) { const t = you.then; you.goal = you.then = you.path = null; if (t && Math.hypot(t.x - you.x, t.z - you.z) < (t.reach || 1.6)) use(t); } } }
-  if (Math.floor((you.walk + moved * 7) / Math.PI) > Math.floor(you.walk / Math.PI)) sound.step(); you.walk += moved * 7; const on = moved > .001 ? 1 : 0; you.sw = lerp(you.sw || 0, on, ease(12)); you.legs[0].rotation.x = Math.sin(you.walk) * .6 * you.sw; you.legs[1].rotation.x = -you.legs[0].rotation.x;
+  you.walk += moved * 7; const on = moved > .001 ? 1 : 0; you.sw = lerp(you.sw || 0, on, ease(12)); you.legs[0].rotation.x = Math.sin(you.walk) * .6 * you.sw; you.legs[1].rotation.x = -you.legs[0].rotation.x;
   you.root.position.set(you.x, Math.abs(Math.sin(you.walk)) * .04 * you.sw, you.z); you.root.rotation.y = you.dir;
+  you.idle = moved > .001 || talking || near ? 0 : you.idle + dt; if (you.idle > 2.5) you.dir = turnTo(you.dir, .25, ease(3)); // left alone, you turn round and look out at the player
+  { const n = talking || near, a = n ? Math.atan2(n.x - you.x, n.z - you.z) - you.dir : 0, p = time % 4.3, k = ease(6); you.gx = lerp(you.gx, n ? clamp(Math.sin(a) * 1.4, -1, 1) : 0, k); you.head.rotation.y = lerp(you.head.rotation.y, n ? clamp(Math.atan2(Math.sin(a), Math.cos(a)), -.7, .7) : 0, k); you.head.rotation.z = lerp(you.head.rotation.z, talking ? .14 : 0, k); // a curious tilt
+    you.tip.color.set(n?.m ? TINT[groups.of[n.m.id]] : "#ffd98a").multiplyScalar(n ? 2.2 : 1.3); you.bob.rotation.x = -.12 * you.sw + (still.matches ? 0 : Math.sin(time * 7) * .1 * you.sw);
+    if (tick % 2 === 0) { drawEye(you.face.cv, EYES, { t: still.matches ? 1 : time, gx: you.gx, gy: -.15, open: !still.matches && p < .2 ? Math.abs(p - .1) / .1 : 1, hot: 0 }); you.face.tex.needsUpdate = true; } }
   const fx = Math.sin(you.dir), fz = Math.cos(you.dir); torch.position.set(you.x + fx * .5, 1.1, you.z + fz * .5); torch.target.position.set(you.x + fx * 4.5, .9, you.z + fz * 4.5); const gapTo = Math.min(...exhibits.map(e => Math.hypot(e.x - you.x, e.z - you.z))); torch.intensity = lerp(torch.intensity, (talking ? 7 : clamp(gapTo * 13 - 12, 9, 60)) * (1 - morning * .8) * place.torch, ease(5));
   morning = lerp(morning, ended ? 1 : 0, ease(.5)); place.update(dt, { time, morning, ended, you, talking, then: you.then, still: still.matches, free, sound, side });
   near = null; let best = 9; tick++; for (const d of place.doors) { const q = Math.hypot(d.x - you.x, d.z - you.z); if (!talking && q < 1.7) { near = d; best = q; } }
   for (const e of exhibits) {
     const dx = you.x - e.x, dz = you.z - e.z, d = Math.hypot(dx, dz), lit = d < 7 && (fx * -dx + fz * -dz) / (d || 1) > .9; if (!talking && d < e.reach && d < best) { best = d; near = e; }
     e.awake = lerp(e.awake, ended || d < 4.2 || lit ? 1 : e.met ? Math.max(.55, place.asleep) : place.asleep, ease(3)); if (e.awake > .7 && !e.up) { e.up = true; if (time > 1 && !ended) sound.wake(e.m, side(e.x)); } else if (e.awake < .6) e.up = false; e.hot = lerp(e.hot, talking === e ? 1 : 0, ease(5));
-    let face = 0; if (!e.wall) { face = e.heading != null ? e.heading : clamp(Math.atan2(dx, dz), -1, 1); if (e.heading == null && d > 6 && !ended) face = 0; e.turn = turnTo(e.turn, face, ease(e.heading != null ? 5 : 2.5)); const split = e.heading != null ? 1 : .55; e.split = lerp(e.split ?? split, split, ease(4)); e.body.rotation.y = e.turn * e.split; e.head.rotation.y = e.turn * (1 - e.split); e.head.rotation.x = lerp(.16, -.14, e.awake); const b = still.matches ? 0 : Math.sin(time * 1.6 + e.i * 2); e.arms.forEach((a, n) => { a.rotation.x = b * .05 - (talking === e && n ? .9 + Math.sin(time * 5) * .12 : 0) * e.hot; }); if (e.p) e.p.material.opacity = .05 + .2 * e.awake; if (e.heading != null || e.stride) { e.legs.forEach((l, n) => { l.rotation.x = Math.sin((e.stride || 0) + n * Math.PI) * .45 * (e.pace || 0); }); } }
+    let face = 0; if (!e.wall) { face = e.fixed ? 0 : e.heading != null ? e.heading : clamp(Math.atan2(dx, dz), -1, 1); if (e.heading == null && d > 6 && !ended) face = 0; e.turn = turnTo(e.turn, face, ease(e.heading != null ? 5 : 2.5)); const split = e.heading != null ? 1 : .55; e.split = lerp(e.split ?? split, split, ease(4)); e.body.rotation.y = e.turn * e.split; e.head.rotation.y = e.turn * (1 - e.split); e.head.rotation.x = lerp(.16, -.14, e.awake); const b = still.matches ? 0 : Math.sin(time * 1.6 + e.i * 2); e.arms.forEach((a, n) => { a.rotation.x = b * .05 - (talking === e && n ? .9 + Math.sin(time * 5) * .12 : 0) * e.hot; }); if (e.p) e.p.material.opacity = .05 + .2 * e.awake; if (e.heading != null || e.stride) { e.legs.forEach((l, n) => { l.rotation.x = Math.sin((e.stride || 0) + n * Math.PI) * .45 * (e.pace || 0); }); } }
     if (!e.wall) e.root.visible = !(talking && talking !== e && e.z > talking.z + .8 && Math.abs(e.x - talking.x) < (talking.wall ? 3.4 : 2.6)); // clear the view of whoever is talking
     const seen = e.awake > .2; let tx = clamp(dx / 3.5 - (e.wall ? 0 : Math.sin(e.turn)), -1, 1), ty = e.wall ? clamp(.25 + (4 - d) * .2, 0, .9) : .2; e.gx = lerp(e.gx, seen ? tx : 0, ease(6)); e.gy = lerp(e.gy, seen ? ty : .5, ease(6));
     if (e.l) e.l.intensity = e.awake * 9 + e.hot * 5;
@@ -130,8 +139,8 @@ function update(dt) {
   }
   const wall = exhibits.filter(e => e.wall).map(e => [Math.hypot(e.x - you.x, e.z - you.z), e.x]).sort((a, b) => a[0] - b[0])[0]; if (wall && tick % 6 === 0) sound.near(clamp(1.2 - wall[0] / 5, 0, 1), side(wall[1]));
   // the camera stays above and behind, and leans in while you talk
-  const t = talking, narrow = camera.aspect < .8, tall = t && !t.wall ? Math.max(0, t.top - 3) : 0, far = (narrow ? 13 : 14) + (t ? 0 : place.far || 0) - (t ? 4.5 : 0) + tall * 2.2, pitch = t ? .36 : place.pitch; cam.d = lerp(cam.d, far, ease(3)); cam.p = lerp(cam.p, pitch, ease(3)); const edge = Math.max(0, hw - cam.d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .9);
-  v.set(clamp(t ? (you.x + t.x * 2) / 3 : you.x, -edge, edge), t ? (t.wall ? 1.75 : .75 + tall * .45) - (narrow ? 1.1 : 0) : 1.75, t ? (you.z + t.z * 2) / 3 + (t.wall ? .8 : .3) : clamp(you.z - 1.3, ...place.camZ)); look.lerp(v, still.matches ? 1 : ease(4));
+  const t = talking, narrow = camera.aspect < .8, tall = t && !t.wall ? Math.max(0, t.top - 3) : 0, far = (narrow ? 13 : 14) + (t ? 0 : place.far || 0) - (t ? 4.5 : 0) + tall * 2.2 + (t?.back || 0), pitch = t ? .36 : place.pitch; cam.d = lerp(cam.d, far, ease(3)); cam.p = lerp(cam.p, pitch, ease(3)); const edge = Math.max(0, hw - cam.d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .9);
+  v.set(clamp(t ? (you.x + t.x * 2) / 3 : you.x, -edge, edge), t ? (t.wall ? t.look || 1.75 : .75 + tall * .45) - (narrow ? 1.1 : 0) : 1.75, t ? (you.z + t.z * 2) / 3 + (t.wall ? .8 : .3) : clamp(you.z - 1.3, ...place.camZ)); look.lerp(v, still.matches ? 1 : ease(4));
   camera.position.set(look.x, look.y + Math.sin(cam.p) * cam.d, look.z + Math.cos(cam.p) * cam.d); camera.lookAt(look);
   const tip = $("tip"); if (near && !talking && !$("list").open) { v.set(near.x, near.wall ? 1.1 : Math.min(near.top, 4), near.z + (near.wall ? .3 : 0)).project(camera); const label = near.label || "Talk to " + near.m.name.replace(/ \(.*/, ""); if (tip.textContent !== label) tip.textContent = label; tip.hidden = false; const w = tip.offsetWidth; tip.style.transform = `translate(${clamp((v.x * .5 + .5) * innerWidth - w / 2, 8, innerWidth - w - 8)}px,${clamp((-v.y * .5 + .5) * innerHeight - 46, 64, innerHeight - 60)}px)`; } else tip.hidden = true;
 }
@@ -139,5 +148,6 @@ const cam = { d: 14, p: place.pitch }; let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); composer.render(); requestAnimationFrame(frame); }
 if (matchMedia("(pointer: coarse)").matches || innerWidth < 560) $("hint").textContent = "Tap the floor to walk. Tap someone to talk.";
 resize(); showMet(); const start = exhibits.find(e => "#" + e.m.id === location.hash); if (start) visit(start);
+addEventListener("hashchange", () => location.reload());
 window.WORLD = { route, here, place, free, sound, you, exhibits, visit, bye, approach, get talking() { return talking; }, get near() { return near; }, step(s) { for (let i = 0; i < s * 30; i++) update(1 / 30); composer.render(); } }; $("fail").hidden = true;
 requestAnimationFrame(frame);
