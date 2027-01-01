@@ -20,7 +20,7 @@ const bays = Math.max(1, wallCast.length), step = (W - 2) / bays;
 for (let i = 0; i <= bays; i++) { const x = -W / 2 + 1 + i * step; mesh(box(.5, H - .5, .34), M.low, x, H / 2 - .25, back + .1); mesh(box(.66, .2, .46), M.brass, x, H - .85, back + .12); }
 for (const x of [-step, step]) { mesh(rbox(2.2, .16, .62), M.wood, x, .5, 7.3); for (const k of [-.85, .85]) mesh(box(.12, .46, .5), M.brass, x + k, .23, 7.3); }
 
-/* ---- light: moon through tall windows, a torch, and the exhibits themselves ---- */
+/* ---- light: moon through tall windows, your lamp, and the exhibits themselves ---- */
 const hemi = new THREE.HemisphereLight("#a9c6d6", "#22352e", .95); scene.add(hemi);
 const moon = new THREE.DirectionalLight("#b9d4ff", 1.5); moon.position.set(-7, 13, 9); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -hw - 2, right: hw + 2, top: 12, bottom: -12, near: 1, far: 36 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .03; scene.add(moon, moon.target);
 const windowTex = paint(128, 256, (c, w, h) => { c.filter = "blur(3px)"; c.fillStyle = "#fff"; for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) c.fillRect(12 + x * 54, 10 + y * 61, 46, 52); });
@@ -48,10 +48,13 @@ wallCast.forEach((m, i) => exhibits.push(buildWall(m, i))); floorCast.forEach((m
 const door = new THREE.Group(); scene.add(door); mesh(box(.1, 3, 2.2), new THREE.MeshBasicMaterial({ color: "#c97a3a" }), hw - .12, 1.5, 1.2, door); // evening light through the door
 mesh(new THREE.BoxGeometry(.5, .06, .06), M.brass, hw - .3, 4.35, 1.2, door); sign("Scrapyard", 2, door, hw - 1.15, 4.05, 1.2); pool(scene, hw - 1.6, 1.2, 2.4, "#ff9a4a", .5);
 
+const exit = new THREE.Group(); scene.add(exit); mesh(box(.1, 3, 2.2), new THREE.MeshBasicMaterial({ color: "#a8326f" }), -hw + .12, 1.5, 1.2, exit); // neon through the other door
+mesh(box(.5, .06, .06), M.brass, -hw + .3, 4.35, 1.2, exit); sign("Neon street", 2.2, exit, -hw + 1.25, 4.05, 1.2); pool(scene, -hw + 1.6, 1.2, 2.4, "#ff4fa8", .5);
+
 const night = new THREE.Color("#b9d4ff"), dawn = new THREE.Color("#ffd9a6");
 return {
   exhibits, hw, torch: 1, start: [0, 5.3], tune: "night", camZ: [-3.4, 3.2], asleep: .12, pitch: .47,
-  doors: [{ to: "yard", label: "Go out to the scrapyard", x: hw - .9, z: 1.2, root: door, top: 3.2 }],
+  doors: [{ to: "yard", label: "Go out to the scrapyard", x: hw - .9, z: 1.2, root: door, top: 3.2 }, { to: "street", label: "Go out to the neon street", x: -hw + .9, z: 1.2, root: exit, top: 3.2 }],
   done: "You have met everyone in here. The sun is coming up, and they are all watching you.",
   free: (x, z) => Math.abs(x) < hw - .45 && z > back + .6 && z < 6.6,
   update(dt, w) { hemi.intensity = .95 + w.morning * 1.3; moon.intensity = 1.5 + w.morning * 1.4; moon.color.copy(night).lerp(dawn, w.morning); },

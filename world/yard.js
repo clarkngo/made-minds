@@ -1,20 +1,15 @@
 // The scrapyard: an overgrown habitat for machines with heart. Dusk first, then fireflies.
 // Residents potter about on their own and stop when you come close.
 import * as THREE from "three";
-import { M, TINT, box, makeBody, mat, mesh as put, paint, pool, rbox, sign } from "./kit.js";
+import { makeLife } from "./life.js";
+import { M, TINT, box, makeBody, mat, mesh as put, paint, pool, rbox, scatter as spread, sign } from "./kit.js";
 
 export function yard(scene, cast) {
 const mesh = (g, m, x, y, z, parent = scene) => put(g, m, x, y, z, parent), groups = window.CLUSTERS, hw = 13, { lerp, clamp } = THREE.MathUtils;
 let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); }, pick = a => a[Math.floor(rnd(0, a.length))];
+const scatter = (...a) => spread(scene, ...a);
 const solids = [], solid = (x, z, r) => solids.push({ x, z, r }); // round things nobody can walk through
 const dusk = new THREE.Color("#d9a98a"), dark = new THREE.Color("#121b30"); scene.background = dusk.clone(); scene.fog = new THREE.Fog(dusk.clone(), 20, 44);
-
-/* ---- many small things, drawn in one go ---- */
-function scatter(geo, material, list) {
-  const m = new THREE.InstancedMesh(geo, material, list.length), o = new THREE.Object3D(), c = new THREE.Color();
-  list.forEach((p, i) => { o.position.set(p.x, p.y, p.z); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); o.scale.set(p.sx || 1, p.sy || 1, p.sz || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(p.c)); });
-  m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
-}
 
 /* ---- ground ---- */
 const dirt = paint(512, 512, (c, w) => { c.fillStyle = "#75803f"; c.fillRect(0, 0, w, w); c.filter = "blur(9px)"; const blot = (x, y, r) => { for (const i of [-w, 0, w]) for (const j of [-w, 0, w]) { c.beginPath(); c.arc(x + i, y + j, r, 0, 7); c.fill(); } }; for (let i = 0; i < 70; i++) { c.fillStyle = pick(["#6a8040", "#7d8f4a", "#94845c", "#83744f", "#5f7a3c", "#8a9a52"]); blot(rnd(0, w), rnd(0, w), rnd(14, 52)); } c.filter = "none"; for (let i = 0; i < 260; i++) { c.fillStyle = pick(["#9a8662", "#54472f", "#87935a"]); blot(rnd(0, w), rnd(0, w), rnd(.8, 2.2)); } });
@@ -70,31 +65,15 @@ const cubes = SLOTS.map((s, i) => { const c = mesh(cubeGeo, cubeMats[i % 6], ...
 const down = mat("#e6c34c"), beak = mat("#d9792b"), goslings = Array.from({ length: 5 }, () => { const g = new THREE.Group(); scene.add(g); const b = mesh(new THREE.SphereGeometry(.13, 12, 9), down, 0, .17, 0, g); b.scale.z = 1.25; mesh(new THREE.SphereGeometry(.085, 12, 9), down, 0, .36, .1, g); const k = mesh(new THREE.ConeGeometry(.03, .08, 6), beak, 0, .35, .2, g); k.rotation.x = Math.PI / 2; return g; }), trail = []; if (roz) for (let i = 0; i < 90; i++) trail.push([roz.x + i * .04 + .2, roz.z - i * i * .0004]); else goslings.forEach(g => { g.visible = false; });
 
 const open = (x, z, pad = .3) => Math.abs(x) < hw - .5 && z > -6 && z < 6.6 && !(x < -7.6 && z < -3.6) && !solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + pad);
-const clear = (e, x, z) => open(x, z, e.r * .6) && !exhibits.some(o => o !== e && Math.hypot(o.x - x, o.z - z) < o.r + e.r);
-function arrive(e, w) { // what to do on reaching a goal
-  if (e.life.job !== "stack") { e.wait = 1 + Math.random() * 3; return; }
+const live = makeLife(exhibits, open, { plan: {
+  stack(e) { e.leg ||= "source"; return e.leg === "tower" ? [TOWER[0] - .2, TOWER[1] + 1.25] : [SOURCE[0] + 1.1, SOURCE[1] - 1.3]; },
+  lead(e) { const a = Math.atan2(e.z - POND.z, e.x - POND.x) + .5; return [POND.x + Math.cos(a) * 2.9, POND.z + Math.sin(a) * 2.9]; },
+}, arrive: { lead: () => true, stack(e, w) {
   const atTower = e.leg === "tower"; e.wait = .8;
   if (atTower) { if (taking) { cubes[--stacked].visible = false; } else cubes[stacked++].visible = true; } carried.visible = atTower === taking; // he picks up at one end and puts down at the other
   if (atTower && (stacked === cubes.length || stacked === 0)) { taking = stacked > 0; carried.visible = false; } // full: carry it all back. Empty: start again
   if (Math.hypot(e.x - w.you.x, e.z - w.you.z) < 9) w.sound.clank(w.side(e.x)); e.leg = atTower ? "source" : "tower";
-}
-function plan(e) {
-  const L = e.life;
-  if (L.job === "stack") { e.leg ||= "source"; return e.leg === "tower" ? [TOWER[0] - .2, TOWER[1] + 1.25] : [SOURCE[0] + 1.1, SOURCE[1] - 1.3]; }
-  if (L.job === "lead") { const a = Math.atan2(e.z - POND.z, e.x - POND.x) + .5; return [POND.x + Math.cos(a) * 2.9, POND.z + Math.sin(a) * 2.9]; }
-  for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, d = Math.random() * L.range, p = [L.at[0] + Math.cos(a) * d, L.at[1] + Math.sin(a) * d]; if (clear(e, ...p)) return p; } return null;
-}
-function live(e, dt, w) {
-  const L = e.life; if (!L.job) return; const away = Math.hypot(e.x - w.you.x, e.z - w.you.z), stop = w.still || w.talking === e || w.then === e || away < e.r + 1.5; let going = false;
-  if (!stop && (e.wait -= dt) < 0) {
-    e.goal ||= plan(e);
-    if (e.goal) { const dx = e.goal[0] - e.x, dz = e.goal[1] - e.z, l = Math.hypot(dx, dz), s = Math.min(l, L.speed * dt);
-      if (l < .08) { e.goal = null; if (L.job !== "lead") arrive(e, w); going = L.job === "lead"; }
-      else { const a = Math.atan2(dx, dz); for (const off of [0, .6, -.6, 1.2, -1.2]) { const x = e.x + Math.sin(a + off) * s, z = e.z + Math.cos(a + off) * s; if (clear(e, x, z)) { e.x = x; e.z = z; e.heading = a + off; going = true; break; } }
-        if (!going) { e.jam = (e.jam || 0) + dt; if (e.jam > 1.5) { e.jam = 0; e.goal = null; e.wait = 1; } } else e.jam = 0; } }
-  }
-  if (!going && (stop || e.wait > .5)) e.heading = null; e.pace = lerp(e.pace, going ? 1 : 0, 1 - Math.exp(-dt * 8)); e.stride += dt * L.speed * 6 * e.pace; e.root.position.set(e.x, Math.abs(Math.sin(e.stride)) * .035 * e.pace, e.z);
-}
+} } });
 const warm = new THREE.Color("#ffca96"), moonlit = new THREE.Color("#8fabff"), skyDay = new THREE.Color("#ffe6d2"), skyNight = new THREE.Color("#5f7cc0");
 return {
   exhibits, hw, solids, torch: .35, start: [-2.6, 4.4], tune: "yard", camZ: [-3.2, 3.2], asleep: 1, pitch: .4, far: 2.5,

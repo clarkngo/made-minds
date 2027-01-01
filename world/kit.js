@@ -22,10 +22,13 @@ export function screen(m, w, parent, z) {
 // Optional size and build. Anyone not listed is size 1, built to suit their kind of body.
 const SIZE = { baymax: 1.3, "wall-e": .82, "t-800": 1.12, chi: .88, "iron-giant": 2.1, "r2-d2": .72, "johnny-5": .95, roz: 1.1 };
 const BUILD = { "iron-giant": "walker", roz: "walker", "r2-d2": "barrel" };
+// Optional coat and hair colours for people. Without a coat they wear their group's colour. long = hair down the back.
+const COAT = { "roy-batty": "#2c2f38", data: "#b5862a", motoko: "#8a6fc4", connor: "#5b6b78", vivy: "#3a68b8", chi: "#e39ab2", ava: "#9aa3a8" };
+const HAIR = { "roy-batty": ["#efe8d2"], data: ["#33261b"], motoko: ["#6a55b8", 1], connor: ["#4a3122"], vivy: ["#4d8ae0", 1], chi: ["#ecd7a4", 1] };
 export function makeBody(m, root) {
   const k = SIZE[m.id] || 1, build = BUILD[m.id] || { Robot: "tracks", Vehicle: "legs" }[m.kind] || "person", base = m.eye[1].bg || m.eye[1].skin || "#2a3138";
   const body = new THREE.Group(), head = new THREE.Group(), arms = [], legs = []; body.scale.setScalar(k); root.add(body); body.add(head);
-  const col = mat(base, { roughness: .6 }), two = mat(new THREE.Color(base).multiplyScalar(.45), { roughness: .6 }), suit = mat(new THREE.Color(TINT[window.CLUSTERS.of[m.id]]).multiplyScalar(.42), { roughness: .85 }), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 14), ball = r => new THREE.SphereGeometry(r, 14, 10);
+  const col = mat(base, { roughness: .6 }), two = mat(new THREE.Color(base).multiplyScalar(.45), { roughness: .6 }), suit = mat(COAT[m.id] || new THREE.Color(TINT[window.CLUSTERS.of[m.id]]).multiplyScalar(.42), { roughness: .85 }), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 14), ball = r => new THREE.SphereGeometry(r, 14, 10);
   const arm = (x, y, z, draw) => { const a = new THREE.Group(); a.position.set(x, y, z); body.add(a); draw(a); arms.push(a); };
   if (build === "tracks") { // rounded torso on tracks
     for (const s of [-1, 1]) { mesh(rbox(.3, .36, .86, .16), M.dark, s * .44, .19, 0, body); arm(s * .62, 1.02, .05, a => { mesh(cap(.09, .42), two, 0, -.26, .08, a).rotation.x = -.35; mesh(ball(.13), col, 0, -.54, .2, a); }); }
@@ -44,5 +47,12 @@ export function makeBody(m, root) {
     mesh(rbox(.72, .78, .42, .2), suit, 0, 1.06, 0, body); mesh(new THREE.CylinderGeometry(.1, .12, .2, 12), col, 0, 1.52, 0, body); head.position.y = 1.9;
   }
   mesh(rbox(1.2, .8, .5, .2), col, 0, 0, 0, head);
+  if (HAIR[m.id]) { const [c, long] = HAIR[m.id], h = mat(c, { roughness: .9 }); mesh(rbox(1.28, .3, .6, .14), h, 0, .34, -.02, head); mesh(rbox(1.28, .74, .22, .1), h, 0, .08, -.22, head); if (long) { mesh(rbox(1.1, 1.3, .2, .1), h, 0, -.5, -.3, head); for (const s of [-1, 1]) mesh(rbox(.16, .95, .3, .07), h, s * .63, -.1, .02, head); } }
   return { body, head, arms, legs, build, k, s: screen(m, 1.06, head, .262), top: (head.position.y + .65) * k };
+}
+// many small things, drawn in one go
+export function scatter(scene, geo, material, list) {
+  const m = new THREE.InstancedMesh(geo, material, list.length), o = new THREE.Object3D(), c = new THREE.Color();
+  list.forEach((p, i) => { o.position.set(p.x, p.y, p.z); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); o.scale.set(p.sx || 1, p.sy || 1, p.sz || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(p.c)); });
+  m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
 }

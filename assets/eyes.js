@@ -180,11 +180,9 @@ function glitch(c, f) { // shift a few bands sideways
   const k = c.canvas.width / 160, q = Math.floor(f.t * 12);
   for (let i = 0; i < 4; i++) { const y = (Math.sin(q * 7.1 + i * 13) * .5 + .5) * 88, dx = Math.sin(q * 3.3 + i * 5) * 10; c.drawImage(c.canvas, 0, y * k, c.canvas.width, 8 * k, dx, y, 160, 8); }
 }
-// Colours are snapped to a few levels in pixel mode so edges stay crisp.
-window.drawEye = (canvas, [type, o], f, pixel) => {
-  const c = canvas.getContext("2d", { willReadFrequently: !!pixel }), k = canvas.width / 160;
+window.drawEye = (canvas, [type, o], f) => {
+  const c = canvas.getContext("2d"), k = canvas.width / 160;
   c.setTransform(k, 0, 0, k, 0, 0); c.globalAlpha = 1; c.lineCap = "butt"; D[type](c, o, f);
-  if (pixel) { const im = c.getImageData(0, 0, canvas.width, canvas.height), a = im.data; for (let i = 0; i < a.length; i++) if (i % 4 !== 3) a[i] = Math.round(a[i] / 17) * 17; c.putImageData(im, 0, 0); }
 };
 window.EYE_BLINKS = new Set(["twin", "bino", "human", "anime", "smile", "baymax", "visor"]);
 })();

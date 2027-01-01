@@ -1,8 +1,7 @@
 // All of the museum's sound is made here with Web Audio. There are no audio files.
 // Music: a slow music-box waltz in D minor that turns to D major when morning comes.
 const hz = n => 440 * 2 ** ((n - 69) / 12), rand = (a, b) => a + Math.random() * (b - a);
-const BEAT = .84, BAR = BEAT * 3;
-// Each bar: bass note, chord, melody for the three beats (0 is a rest). Numbers are MIDI notes.
+// Each bar: bass note, chord, melody for each beat (0 is a rest). Numbers are MIDI notes.
 const NIGHT = [
   [38, [57, 60, 64], [81, 0, 77]], [34, [58, 62, 65], [74, 77, 81]], [43, [58, 62, 65], [82, 0, 79]], [45, [57, 62, 64], [76, 0, 0]],
   [38, [57, 60, 65], [77, 0, 74]], [41, [57, 60, 64], [72, 76, 77]], [34, [58, 62, 65], [77, 74, 70]], [45, [55, 61, 64], [73, 0, 0]],
@@ -20,7 +19,16 @@ const STARS = [
   [41, [57, 60, 64], [76, 0, 0]], [36, [55, 60, 64], [79, 0, 72]], [38, [57, 60, 65], [77, 0, 0]], [43, [55, 59, 62], [74, 0, 71]],
   [41, [57, 60, 64], [72, 0, 0]], [36, [55, 60, 64], [76, 0, 79]], [43, [55, 59, 65], [77, 76, 74]], [36, [55, 60, 64], [72, 0, 0]],
 ];
-const TUNES = { night: [NIGHT, DAY], yard: [DUSK, STARS] };
+// The neon street: slow, in four, with long electric piano notes. In the rain first, then after it.
+const RAIN = [
+  [45, [60, 64, 67, 71], [76, 0, 74, 71]], [41, [57, 60, 64, 67], [72, 0, 0, 0]], [38, [57, 60, 64, 65], [77, 76, 0, 72]], [40, [56, 62, 67], [71, 0, 74, 0]],
+  [45, [60, 64, 67, 71], [76, 79, 0, 76]], [41, [57, 60, 64, 67], [72, 0, 69, 0]], [43, [59, 62, 65, 69], [74, 0, 77, 76]], [40, [56, 62, 67], [71, 0, 0, 0]],
+];
+const AFTER = [
+  [36, [59, 64, 67], [79, 0, 76, 74]], [45, [60, 64, 67], [72, 0, 0, 76]], [41, [57, 60, 64], [77, 0, 76, 72]], [43, [59, 62, 69], [74, 0, 0, 0]],
+  [40, [59, 62, 67], [79, 0, 83, 0]], [45, [60, 64, 67], [76, 0, 72, 0]], [38, [57, 60, 65], [74, 76, 77, 0]], [43, [59, 62, 65], [76, 74, 0, 0]],
+];
+const TUNES = { night: [NIGHT, DAY], yard: [DUSK, STARS], street: [RAIN, AFTER] };
 // How each mind sounds when it speaks. Anyone not listed gets a voice from their kind of body.
 //   f pitch in Hz, v how much it wanders, r syllables a second, w wave, c brightness in Hz
 const VOICE = {
@@ -30,14 +38,16 @@ const VOICE = {
   "wall-e": { f: 430, v: .6, r: 5, w: "square", c: 1500, slide: 1 }, tachikoma: { f: 560, v: .35, r: 9.5, w: "square", c: 2300 },
   "r2-d2": { f: 980, v: .5, r: 7, w: "sine", c: 3800, slide: 1 }, "iron-giant": { f: 58, v: .06, r: 2.8, w: "sawtooth", c: 540 },
   "johnny-5": { f: 265, v: .28, r: 9, w: "square", c: 1700 }, roz: { f: 246, v: .08, r: 4.6, w: "triangle", c: 1900 },
+  "roy-batty": { f: 112, v: .13, r: 4, w: "triangle", c: 1300 }, motoko: { f: 192, v: .06, r: 5, w: "triangle", c: 1600 }, data: { f: 136, v: .05, r: 6.2, w: "triangle", c: 1900 },
+  connor: { f: 150, v: .08, r: 6.4, w: "triangle", c: 1700 }, vivy: { f: 294, v: .22, r: 4.2, w: "sine", c: 2600 }, joi: { f: 248, v: .18, r: 4.8, w: "sine", c: 2300 },
   ava: { f: 218, v: .1, r: 5, w: "triangle", c: 1800 }, chi: { f: 340, v: .14, r: 4.4, w: "sine", c: 2400 },
 };
 const BODY = { Robot: { f: 300, v: .3, r: 6, w: "square", c: 1600 }, Vehicle: { f: 380, v: .3, r: 7, w: "square", c: 1800 }, "Bodiless system": { f: 130, v: .06, r: 5, w: "triangle", c: 1300 } };
 const PERSON = { f: 190, v: .12, r: 5.4, w: "triangle", c: 1700 };
 
 export function makeSound({ tune: where = "night", major = false } = {}) {
-  const AC = window.AudioContext || window.webkitAudioContext, outdoors = where === "yard";
-  let c, out, music, fx, room, hum, humGain, humPan, noise, on = true, next = 0, bar = 0, timer, talkEnd = 0;
+  const AC = window.AudioContext || window.webkitAudioContext, outdoors = where === "yard", wet = where === "street", BEAT = wet ? .78 : .84, BAR = BEAT * (wet ? 4 : 3);
+  let c, out, music, fx, room, hum, humGain, humPan, noise, rain, on = true, next = 0, bar = 0, timer, talkEnd = 0;
   const S = {
     get on() { return on; }, get ctx() { return c; }, get out() { return out; },
     // Browsers only allow sound after a click or key press, so this runs on the first one.
@@ -47,11 +57,12 @@ export function makeSound({ tune: where = "night", major = false } = {}) {
       out = c.createGain(); out.gain.value = on ? 1 : 0; out.connect(limit);
       music = c.createGain(); music.gain.value = 0; music.gain.linearRampToValueAtTime(.55, c.currentTime + 4); music.connect(out); fx = c.createGain(); fx.gain.value = .8; fx.connect(out);
       const n = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; } // a stone hall
-      room = c.createConvolver(); room.buffer = ir; const wet = c.createGain(), soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3200; wet.gain.value = outdoors ? .2 : .5; room.connect(soft).connect(wet).connect(out);
+      room = c.createConvolver(); room.buffer = ir; const tail = c.createGain(), soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3200; tail.gain.value = outdoors ? .2 : wet ? .4 : .5; room.connect(soft).connect(tail).connect(out);
       const send = c.createGain(); send.gain.value = .5; music.connect(send).connect(room); const sendFx = c.createGain(); sendFx.gain.value = .4; fx.connect(sendFx).connect(room);
       noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       hum = c.createOscillator(); hum.type = "sawtooth"; hum.frequency.value = 60; const hf = c.createBiquadFilter(); hf.type = "lowpass"; hf.frequency.value = 240; humGain = c.createGain(); humGain.gain.value = 0; humPan = c.createStereoPanner(); hum.connect(hf).connect(humGain).connect(humPan).connect(out); hum.start(); // the screens on the wall
       if (outdoors) { const w = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), k = c.createGain(); w.buffer = noise; w.loop = true; l.type = "lowpass"; l.frequency.value = 420; g.gain.value = .035; o.frequency.value = .09; k.gain.value = .02; o.connect(k).connect(g.gain); w.connect(l).connect(g).connect(out); w.start(); o.start(); } // wind in the grass
+      if (wet) { rain = c.createGain(); rain.gain.value = major ? 0 : 1; rain.connect(out); for (const [type, f, vol, rate] of [["highpass", 3800, .011, 1], ["bandpass", 900, .03, .83], ["lowpass", 260, .05, .61]]) { const w = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); w.buffer = noise; w.loop = true; w.playbackRate.value = rate; l.type = type; l.frequency.value = f; g.gain.value = vol; w.connect(l).connect(g).connect(rain); w.start(); } } // spray, patter and rumble
       next = c.currentTime + .6; if (!ctx) { timer = setInterval(() => c.state === "running" && S.schedule(c.currentTime + 1.2), 250); if (c.state === "suspended") c.resume(); S.click(.9); }
     },
     toggle(v = !on) { on = v; if (!c) return; out.gain.cancelScheduledValues(c.currentTime); out.gain.setTargetAtTime(on ? 1 : 0, c.currentTime, .08); },
@@ -64,20 +75,20 @@ export function makeSound({ tune: where = "night", major = false } = {}) {
         const pass = Math.floor(bar / 8) % 4, [bass, chord, tune] = TUNES[where][major ? 1 : 0][bar % 8], t = next;
         tone(music, hz(bass), t, BAR * 1.1, .2, "sine", .06); tone(music, hz(bass + 12), t, BAR * .8, .035, "triangle", .05);
         chord.forEach((n, i) => pad(hz(n), t + i * .05, BAR * 1.15, .024));
-        for (const b of [1, 2]) chord.slice(1).forEach(n => pluck(hz(n + 12), t + b * BEAT + rand(0, .02), .03, .5));
+        for (const b of wet ? [1.5, 3] : [1, 2]) chord.slice(1).forEach(n => pluck(hz(n + 12), t + b * BEAT + rand(0, .02), .03, .5));
         // Four passes: the tune, the tune with echoes, a rest, then the tune an octave up.
-        if (pass !== 2) tune.forEach((n, b) => { if (!n) return; const up = pass === 3 && n < 80 ? 12 : 0, at = t + b * BEAT + rand(0, .025); pluck(hz(n + up), at, .13, 2.1); if (pass === 1) pluck(hz(n + 12), at + BEAT / 2, .03, 1.4); });
+        if (pass !== 2) tune.forEach((n, b) => { if (!n) return; const up = pass === 3 && n < 80 && !wet ? 12 : 0, at = t + b * BEAT + rand(0, .025); if (wet) return keys(hz(n), at, .12, 3) || (pass === 1 && keys(hz(n), at + BEAT * 1.5, .03, 2)); pluck(hz(n + up), at, .13, 2.1); if (pass === 1) pluck(hz(n + 12), at + BEAT / 2, .03, 1.4); });
         else if (bar % 4 === 3) pluck(hz(chord[2] + 24), t + BEAT, .05, 2.4);
         if (outdoors) { const p = rand(-.7, .7), f = rand(3900, 4500), n = major ? 2 : 1; for (let k = 0; k < n; k++) for (let i = 0; i < 4; i++) tone(fx, f, t + k * 1.2 + .4 + i * .07, .05, .018, "sine", .008, 0, p); if (!major && bar % 3 === 1) bird(t + rand(0, 2)); } // crickets, and birds going to bed
+        if (wet && !major) for (let i = 0; i < 5; i++) drip(t + rand(0, BAR));
         next += BAR; bar++;
       }
     },
-    morning() { major = true; bar = Math.ceil(bar / 8) * 8; if (!c) return; const t = c.currentTime; [62, 66, 69, 74, 78].forEach((n, i) => pluck(hz(n), t + i * .22, .16, 3.2, fx)); if (!outdoors) for (let i = 0; i < 9; i++) bird(t + 2 + i * rand(.7, 1.3)); },
+    morning() { major = true; bar = Math.ceil(bar / 8) * 8; if (!c) return; const t = c.currentTime; [62, 66, 69, 74, 78].forEach((n, i) => pluck(hz(n), t + i * .22, .16, 3.2, fx)); if (rain) rain.gain.setTargetAtTime(0, t, 2.5); if (!outdoors && !wet) for (let i = 0; i < 9; i++) bird(t + 2 + i * rand(.7, 1.3)); },
 
     /* ---- effects ---- */
     door() { if (c) { hiss(c.currentTime, .3, 420, .4, 0); tone(fx, 150, c.currentTime, .5, .12, "triangle", .05, 95); } },
     clank(pan = 0) { if (c) for (const f of [523, 1370, 2210]) tone(fx, f * rand(.96, 1.04), c.currentTime, .3, .09, "triangle", .002, 0, pan); },
-    step(pan = 0) { if (c && outdoors) hiss(c.currentTime, .11, rand(1800, 2600), .55, pan); else if (c) { hiss(c.currentTime, .05, rand(900, 1500), .42, pan); tone(fx, rand(85, 105), c.currentTime, .09, .32, "sine", .004, 50); } },
     click(v = 1) { if (c) { hiss(c.currentTime, .018, 3200, .25 * v, 0); hiss(c.currentTime + .05, .014, 2200, .16 * v, 0); } },
     wake(m, pan = 0) { if (!c) return; const v = voice(m), t = c.currentTime, b = 72 + Math.round(12 * Math.log2(v.f / 260)) % 12; [b, b + 7].forEach((n, i) => tone(fx, hz(n), t + i * .1, .5, .12, "sine", .02, 0, pan)); hiss(t, .25, 500, .1, pan); },
     bye() { if (c) { S.hush(); tone(fx, 392, c.currentTime, .22, .11, "sine", .01); tone(fx, 294, c.currentTime + .1, .35, .11, "sine", .01); } },
@@ -102,6 +113,8 @@ export function makeSound({ tune: where = "night", major = false } = {}) {
   function pad(f, t, dur, vol) { for (const k of [-4, 5]) { const o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); o.type = "triangle"; o.frequency.value = f; o.detune.value = k; l.type = "lowpass"; l.frequency.value = 900; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .4); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(l).connect(g).connect(music); o.start(t); o.stop(t + dur + .05); } }
   function hiss(t, dur, f, vol, pan) { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; b.type = "bandpass"; b.frequency.value = f; b.Q.value = .9; env(g, t, .002, dur, vol); s.connect(b).connect(g).connect(place(fx, pan)); s.start(t, rand(0, .7), dur + .05); }
   function speak(to, f, t, d, v, pan) { const o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(), loud = { sine: .15, triangle: .15, sawtooth: .13, square: .1 }[v.w]; o.type = v.w; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (v.slide ? rand(.6, 1.7) : rand(.94, 1.05)), t + d); l.type = "lowpass"; l.Q.value = 3; l.frequency.setValueAtTime(v.c * .5, t); l.frequency.linearRampToValueAtTime(v.c * rand(.8, 1.2), t + d * .4); l.frequency.linearRampToValueAtTime(v.c * .4, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + d * .2); g.gain.linearRampToValueAtTime(0, t + d); o.connect(l).connect(g).connect(place(to, pan)); o.start(t); o.stop(t + d + .02); }
+  function keys(f, t, vol, dur) { tone(music, f, t, dur, vol, "sine", .012); tone(music, f * 2, t, dur * .5, vol * .25, "sine", .008); tone(music, f * 7, t, .16, vol * .05, "sine", .002); } // electric piano
+  function drip(t) { const f = rand(900, 1900); tone(fx, f, t, .07, .02, "sine", .002, f * 1.5, rand(-.7, .7)); }
   function bird(t) { const f = rand(2300, 3400), p = rand(-.7, .7); for (let i = 0; i < 3; i++) tone(fx, f * rand(.95, 1.1), t + i * .11, .09, .022, "sine", .01, f * rand(1.15, 1.35), p); }
   return S;
 }
