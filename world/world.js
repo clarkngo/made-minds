@@ -13,12 +13,13 @@ import { ship } from "./ship.js";
 import { net } from "./net.js";
 import { square } from "./square.js";
 import { island } from "./island.js";
+import { lab } from "./lab.js";
 import { yard } from "./yard.js";
 import { street } from "./street.js";
 import { makeSound } from "./sound.js";
 
 const $ = id => document.getElementById(id), { clamp, lerp } = THREE.MathUtils;
-const PLACES = { house, yard, street, bunker, cavern, ship, net, square, island }, NAMES = { house: "cosy house", yard: "scrapyard", street: "neon street", bunker: "test bunker", cavern: "server cavern", ship: "spaceship", net: "network", square: "town square", island: "overgrown island" }, homeOf = m => m.home || "house", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), query = new URLSearchParams(location.search), param = query.get("at");
+const PLACES = { house, yard, street, bunker, cavern, ship, net, square, island, lab }, NAMES = { house: "cosy house", yard: "scrapyard", street: "neon street", bunker: "test bunker", cavern: "server cavern", ship: "spaceship", net: "network", square: "town square", island: "overgrown island", lab: "robot lab" }, homeOf = m => m.home || "house", asked = window.MINDS.find(m => m.talk && "#" + m.id === location.hash), query = new URLSearchParams(location.search), param = query.get("at");
 const here = asked ? homeOf(asked) : Object.hasOwn(PLACES, param) ? param : "house", cast = window.MINDS.filter(m => m.talk && homeOf(m) === here), groups = window.CLUSTERS, still = matchMedia("(prefers-reduced-motion: reduce)");
 const ASK = ["What would you do in the real world?", "Should people build you?", "What do you want?"];
 
@@ -96,7 +97,7 @@ const travel = d => { sound.door(); document.body.classList.add("leaving"); setT
 const visit = e => { bye(); [you.x, you.z] = spotOf(e); you.goal = null; look.set(you.x, .8, you.z); talk(e); };
 const approach = e => { if (Math.hypot(e.x - you.x, e.z - you.z) < e.reach) return talk(e); you.goal = [...spotOf(e)]; you.then = e; you.stuck = 0; };
 $("l-items").append(...exhibits.map(e => { const b = button("", () => { $("list").close(); visit(e); }), n = document.createElement("b"), s = document.createElement("span"); n.textContent = e.m.name; s.textContent = e.m.from; b.append(n, s); return b; }));
-for (const k in PLACES) if (k !== here) $("l-items").append((() => { const b = button("", () => travel({ to: k })), n = document.createElement("b"); const all = window.MINDS.filter(m => m.talk && homeOf(m) === k), s = document.createElement("span"); n.textContent = "Go to the " + NAMES[k]; s.textContent = `${all.filter(m => store[m.id]).length} of ${all.length} met`; const key = document.createElement("kbd"); key.textContent = Object.keys(PLACES).indexOf(k) + 1; n.prepend(key); b.append(n, s); b.dataset.place = k; return b; })());
+for (const k in PLACES) if (k !== here) $("l-items").append((() => { const b = button("", () => travel({ to: k })), n = document.createElement("b"); const all = window.MINDS.filter(m => m.talk && homeOf(m) === k), s = document.createElement("span"); n.textContent = "Go to the " + NAMES[k]; s.textContent = `${all.filter(m => store[m.id]).length} of ${all.length} met`; const key = document.createElement("kbd"); key.textContent = (Object.keys(PLACES).indexOf(k) + 1) % 10; n.prepend(key); b.append(n, s); b.dataset.place = k; return b; })());
 $("listBtn").onclick = () => { bye(); [...$("l-items").children].slice(0, exhibits.length).forEach((b, i) => { b.lastChild.textContent = exhibits[i].m.from + (exhibits[i].met ? ", met" : ""); }); $("list").showModal(); }; $("listX").onclick = () => $("list").close();
 $("keysBtn").onclick = () => $("keys").showModal(); $("keysX").onclick = () => $("keys").close();
 const jump = k => { if (k !== here) return travel({ to: k }); [you.x, you.z] = place.start; you.goal = you.then = you.path = null; look.set(you.x, .8, you.z); };
@@ -111,7 +112,7 @@ document.addEventListener("visibilitychange", () => sound.pause(document.hidden)
 /* ---- input: keys, or point at where to go ---- */
 const keys = new Set(), MOVE = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
 addEventListener("keydown", e => { if (e.key === "?" && !$("list").open && !$("keys").open) return $("keys").showModal(); if ($("list").open || $("keys").open || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase();
-  if (k === "escape") return bye(); if (/^[1-9]$/.test(k) && !e.repeat) { if (talking) $("t-ask").children[k - 1]?.click(); else { const to = Object.keys(PLACES)[k - 1]; if (to) jump(to); } return; } if (talking) return;
+  if (k === "escape") return bye(); if (/^\d$/.test(k) && !e.repeat) { if (talking) $("t-ask").children[k - 1]?.click(); else { const to = Object.keys(PLACES)[(+k || 10) - 1]; if (to) jump(to); } return; } if (talking) return;
   if (MOVE[k]) { e.preventDefault(); keys.add(k); you.goal = null; $("hint").style.opacity = 0; }
   if ((k === " " || k === "enter") && near && !["BUTTON", "A", "INPUT"].includes(e.target.tagName)) { e.preventDefault(); use(near); } });
 addEventListener("keyup", e => keys.delete(e.key.toLowerCase())); addEventListener("blur", () => keys.clear());

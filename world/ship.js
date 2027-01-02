@@ -50,7 +50,7 @@ if (cook) mesh(new THREE.CylinderGeometry(.1, .08, .2, 14), orange, 0, -.52, .38
 const live = makeLife(exhibits, open, { plan: { rounds(e) { const P = [[-2.4, 3.6], [5.9, 3.2], [3.4, -.6], [-3, .2]]; e.leg = ((e.leg ?? -1) + 1) % P.length; return P[e.leg]; }, guard(e) { e.leg = !e.leg; return e.leg ? [10.2, -2.7] : [13.2, -2.5]; } }, arrive: { guard(e) { e.wait = 2.5; }, rounds(e) { e.wait = 2; } } });
 return {
   exhibits, hw, solids, torch: .15, start: [.8, 4.9], tune: "ship", camZ: [-3.2, 3.2], asleep: .6, pitch: .37, far: 2.2,
-  doors: [sideDoor(scene, -1, hw, 1.5, "bunker", "test bunker", "Airlock", "#d9a52a"), sideDoor(scene, 1, hw, 1.2, "cavern", "server cavern", "Shuttle", "#2f8fa5")],
+  doors: [sideDoor(scene, -1, hw, 1.5, "bunker", "test bunker", "Airlock", "#d9a52a"), sideDoor(scene, 1, hw, 1.2, "lab", "robot lab", "Shuttle", "#3fa9d8")],
   done: "You have met the whole crew. The sun is coming up over the planet, and nobody is in a hurry to be anywhere else.",
   free: (x, z) => open(x, z), nearest,
   update(dt, w) {
