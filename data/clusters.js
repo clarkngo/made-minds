@@ -118,6 +118,18 @@ window.CLUSTERS = {
   "wendy": 4,
   "kirsh": 1,
   "morrow": 1,
-  "entity": 0
+  "entity": 0,
+  "megaman-exe": 4,
+  "roll-exe": 4,
+  "bass-exe": 0,
+  "volnutt": 4,
+  "juno": 1,
+  "servbots": 2,
+  "bass": 4,
+  "vile": 1,
+  "colonel": 4,
+  "iris": 4,
+  "bee-blader": 2,
+  "rt-55j": 2
  }
 };

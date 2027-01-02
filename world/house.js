@@ -1,7 +1,7 @@
 // The cosy house: a warm evening indoors for loyal help. It ends with the lamps going down.
 import * as THREE from "three";
 import { makeGround, makeLife, moveIn } from "./life.js";
-import { M, box, mat, mesh as put, paint, pool, rbox, room, scatter, screen, sideDoor } from "./kit.js";
+import { M, box, makeBody, mat, mesh as put, paint, pool, rbox, room, scatter, screen, sideDoor } from "./kit.js";
 
 export function house(scene, cast) {
 const mesh = (g, m, x, y, z, parent = scene) => put(g, m, x, y, z, parent), hw = 12, BACK = -6.5, { lerp } = THREE.MathUtils, glow = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
@@ -41,7 +41,7 @@ mesh(box(2.2, .08, .5), M.steel, 10.6, 4, BACK + .35); for (let i = 0; i < 4; i+
 const hemi = new THREE.HemisphereLight("#ffe3bd", "#7a5638", 1.35); scene.add(hemi); const key = new THREE.DirectionalLight("#ffdcae", 1.5); key.position.set(-6, 13, 10); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -16, right: 16, top: 13, bottom: -13, near: 1, far: 40 }); key.shadow.bias = -.0006; key.shadow.normalBias = .03; scene.add(key);
 
 /* ---- who lives here ---- */
-const LIFE = { baymax: { at: [4.2, -3.1], r: 1, y: .2 }, rosey: { at: [-6.6, -2.3], r: .85, speed: 1.3, job: "roam", range: 2.3 }, "c-3po": { at: [2.6, 4], r: .75, speed: 1.1, job: "pace" }, marvin: { at: [-5.2, 4.3], r: .7, away: true }, tars: { at: [-9.4, 3.4], r: .9 }, kitt: { at: [8.7, -2.6], r: 1.75, fixed: true } };
+const LIFE = { baymax: { at: [4.2, -3.1], r: 1, y: .2 }, rosey: { at: [-6.6, -2.3], r: .85, speed: 1.3, job: "roam", range: 2.3 }, "c-3po": { at: [2.6, 4], r: .75, speed: 1.1, job: "pace" }, marvin: { at: [-5.2, 4.3], r: .7, away: true }, tars: { at: [-9.4, 3.4], r: .9 }, kitt: { at: [8.7, -2.6], r: 1.75, fixed: true }, servbots: { at: [2.5, -.3], r: .6, speed: 1.5, job: "roam", range: 1.6 } };
 const exhibits = cast.map((m, i) => {
   if (m.kind !== "Bodiless system") return moveIn(scene, m, i, LIFE[m.id], .1);
   if (m.id === "friday") { const x = 6.6, z = .9, g = new THREE.Group(); g.position.set(x, 1.72, z); scene.add(g); mesh(rbox(1.5, .1, .7, .04), M.steel, 0, -.78, 0, g); for (const s of [-.6, .6]) mesh(box(.07, .9, .5), M.steel, s, -1.25, 0, g); mesh(rbox(1.56, 1.02, .06, .05), new THREE.MeshStandardMaterial({ color: "#9fdcff", transparent: true, opacity: .35, emissive: "#4fb0e8", emissiveIntensity: .7 }), 0, 0, -.03, g); const s = screen(m, 1.45, g, .02); mesh(rbox(.3, .12, .2, .04), mat("#c8322e"), .45, -.67, .15, g); solid(x, z, .75); return { m, root: g, s, x, z: z + .1, wall: true, r: .5, reach: 2.7, top: 1.5, look: 1.6, back: -1, spot: [x - .5, z + 1.9] }; } // a workbench with a screen made of light
@@ -49,6 +49,11 @@ const exhibits = cast.map((m, i) => {
 });
 const find = id => exhibits.find(e => e.m.id === id), marvin = find("marvin"), rosey = find("rosey"); solid(8.7, -4.3, 1.2);
 if (rosey) { mesh(rbox(.74, .5, .06, .04), mat("#f6f2e8"), 0, .68, .4, rosey.body); mesh(rbox(.7, .16, .4, .07), mat("#f6f2e8"), 0, .46, 0, rosey.head); const d = new THREE.Group(); d.position.set(.72, .62, .4); rosey.body.add(d); mesh(new THREE.CylinderGeometry(.02, .02, .7, 6), M.wood, 0, .2, 0, d); mesh(new THREE.SphereGeometry(.16, 10, 8), mat("#f2c6d2", { roughness: 1 }), 0, .6, 0, d); rosey.duster = d; }
+const boss = find("servbots"), crew = []; if (boss) { const gold = mat("#f2c62e", { roughness: .5 }), shape = b => { mesh(new THREE.CylinderGeometry(.68, .68, .98, 30), gold, 0, 0, -.44, b.head); mesh(new THREE.CylinderGeometry(.3, .3, .16, 22), gold, 0, .56, -.44, b.head); b.head.traverse(o => { if (o.material === b.skin) o.material = gold; }); for (const a of b.arms) mesh(new THREE.TorusGeometry(.13, .055, 8, 16, 4.6), gold, 0, -.9, .1, a); };
+  const own = b => { b.skin = b.head.children[0].material; shape(b); }; own(boss);
+  for (let i = 0; i < 2; i++) { const g = new THREE.Group(); scene.add(g); const b = makeBody(boss.m, g); b.s.ms.map = boss.s.tex; own(b); if (i) { mesh(new THREE.CylinderGeometry(.1, .08, .2, 12), mat("#e8f0ee"), .2, .12, 0, tray(b)); } else mesh(new THREE.SphereGeometry(.2, 14, 8, 0, 6.3, 0, Math.PI / 2), M.steel, 0, .03, 0, tray(b)); crew.push({ g, b, walk: 0 }); } } // three of forty. They share one face
+function tray(b) { const t = new THREE.Group(); t.position.set(0, .86, .72); b.body.add(t); mesh(new THREE.CylinderGeometry(.42, .38, .05, 24), M.steel, 0, 0, 0, t); b.arms.forEach(a => { a.rotation.x = -1.1; }); return t; }
+const path = []; if (boss) for (let i = 0; i < 70; i++) path.push([boss.x - i * .025, boss.z - i * .012]);
 const live = makeLife(exhibits, open, { plan: { pace(e) { e.leg = !e.leg; return e.leg ? [5.6, 3.9] : [-1.6, 4.4]; } }, arrive: { pace(e) { e.wait = .7; } } });
 return {
   exhibits, hw, solids, torch: .15, start: [-.6, 4.9], tune: "house", camZ: [-3.2, 3.2], asleep: 1, pitch: .45, far: 1.5,
@@ -61,6 +66,7 @@ return {
     flames.forEach((m, i) => { m.scale.set(1, 1 + Math.sin(t * (7 + i) + i * 2) * .28, 1); m.rotation.z = Math.sin(t * 5 + i) * .12; });
     exhibits.forEach(e => { if (!e.wall) live(e, dt, w); });
     if (marvin) marvin.heading = w.talking === marvin || w.then === marvin || Math.hypot(w.you.x - marvin.x, w.you.z - marvin.z) < 2.6 ? null : 2.5; // facing the wall
+    if (boss) { if (Math.hypot(boss.x - path[0][0], boss.z - path[0][1]) > .025) { path.unshift([boss.x, boss.z]); path.length = 70; } crew.forEach((c, i) => { const a = path[32 + i * 32], b = path[28 + i * 32], k = 1 - Math.exp(-dt * 7), x = lerp(c.g.position.x || a[0], a[0], k), z = lerp(c.g.position.z || a[1], a[1], k), d = Math.hypot(x - c.g.position.x, z - c.g.position.z); c.g.position.x = x; c.g.position.z = z; c.walk += d * 9; c.b.legs.forEach((l, j) => { l.rotation.x = Math.sin(c.walk + j * Math.PI) * .5 * Math.min(1, d * 60); }); c.g.position.y = Math.abs(Math.sin(c.walk)) * .03; c.b.body.rotation.y = boss.pace > .2 ? Math.atan2(b[0] - a[0], b[1] - a[1]) : lerp(c.b.body.rotation.y, 0, k); c.b.head.rotation.z = Math.sin(t * 2 + i * 2) * .07; }); }
     if (rosey) rosey.duster.rotation.z = Math.sin(t * 9) * .4 * (w.talking === rosey ? 0 : 1);
   },
 };

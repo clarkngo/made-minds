@@ -1,7 +1,7 @@
 // Inside the network: an amber landscape of light for minds that were never anywhere else. A firewall runs along one side.
 import * as THREE from "three";
 import { makeGround, makeLife, moveIn } from "./life.js";
-import { M, box, ghost, mat, mesh as put, paint, pool, rbox, scatter, screen, sideDoor } from "./kit.js";
+import { M, box, ghost, mat, mesh as put, paint, pool, rbox, scatter, screen, sideDoor, wear } from "./kit.js";
 
 export function net(scene, cast) {
 const mesh = (g, m, x, y, z, parent = scene) => put(g, m, x, y, z, parent), hw = 15, { lerp, clamp } = THREE.MathUtils, glow = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }), quiet = o => { o.castShadow = o.receiveShadow = false; return o; };
@@ -25,10 +25,16 @@ const beyond = quiet(mesh(new THREE.PlaneGeometry(4, 6), new THREE.MeshBasicMate
 /* ---- who is here ---- */
 function wall(m, x, w, color, y = 2.9) { const g = new THREE.Group(); g.position.set(x, y, -5.9); scene.add(g); mesh(rbox(w + .34, w * .625 + .34, .24, .08), M.dark, 0, 0, 0, g); quiet(mesh(rbox(w + .5, w * .625 + .5, .14, .1), glow(color, 1.2), 0, 0, -.06, g)); const s = screen(m, w, g, .14); pool(scene, x, -3.9, 2.8, color, .35); return { m, root: g, s, x, z: -5.1, wall: true, r: .5, reach: 3.2, top: 1.5, look: 2.1, back: 1.2, spot: [x + .8, -3] }; }
 const WALLS = { shodan: [-10.6, 4.8, "#3dff9b", 3.1], ariia: [-1.6, 4.2, "#ffcf5c", 2.9], blackwall: [10.6, 3.9, HOT, 2.7] };
-const LIFE = { "puppet-master": { at: [-7.6, 1.6], r: .75, speed: .5, job: "roam", range: 1.4 }, "agent-smith": { at: [1.2, -.6], r: .75, speed: 1.1, job: "patrol" }, entity: { at: [9.3, .2], r: .95, speed: .5, job: "roam", range: 1.5 }, viki: { at: [4.5, -3], r: .95 }, pal: { at: [-3.4, 2.9], r: .8 }, stem: { at: [11.9, 2.9], r: .75 }, matsumoto: { at: [5.8, 2.9], r: .8, speed: 1.5, job: "roam", range: 1.7 } };
+const LIFE = { "puppet-master": { at: [-7.6, 1.6], r: .75, speed: .5, job: "roam", range: 1.4 }, "agent-smith": { at: [1.2, -.6], r: .75, speed: 1.1, job: "patrol" }, entity: { at: [9.3, .2], r: .95, speed: .5, job: "roam", range: 1.5 }, viki: { at: [4.5, -3], r: .95 }, pal: { at: [-3.4, 2.9], r: .8 }, stem: { at: [11.9, 2.9], r: .75 }, matsumoto: { at: [5.8, 2.9], r: .8, speed: 1.5, job: "roam", range: 1.7 }, "megaman-exe": { at: [.9, 2.3], r: .7, speed: 1.2, job: "roam", range: 1.1 }, "roll-exe": { at: [-3.9, -3.1], r: .7 }, "bass-exe": { at: [7.4, -3.2], r: .85 } };
 const exhibits = cast.map((m, i) => WALLS[m.id] ? wall(m, ...WALLS[m.id]) : moveIn(scene, m, i, LIFE[m.id], .2)), find = id => exhibits.find(e => e.m.id === id), pm = find("puppet-master"), pal = find("pal"), cube = find("viki"), bot = find("matsumoto"), orb = find("entity"), stem = find("stem"), smith = find("agent-smith");
 if (pm) pm.light = ghost(pm, "#3fd6c0", .5); if (pal) { const r = mesh(new THREE.CylinderGeometry(1.05, 1.15, .1, 40), mat("#3a2412"), pal.x, .05, pal.z); r.castShadow = false; const k = quiet(mesh(new THREE.TorusGeometry(1.08, .03, 8, 48), glow("#ff8fd0", 1.3), pal.x, .11, pal.z)); k.rotation.x = Math.PI / 2; } // the stage she was replaced on
 if (stem) for (let i = 0; i < 6; i++) quiet(mesh(rbox(.16, .09, .08, .02), glow("#9fe8ff", 1.2), 0, .78 + i * .13, -.24, stem.body)); if (smith) { mesh(box(.1, .42, .03), M.dark, 0, 1.16, .22, smith.body); mesh(box(.26, .3, .02), mat("#e8e8e2"), 0, 1.25, .205, smith.body); }
+for (const [id, hat, glove, sign, rim] of [["megaman-exe", "#2456b8", "#2f6fd8", "#ff4a4a", "#f2c33a"], ["roll-exe", "#ee86b0", "#e0558c", "#ff5a7a", "#f6e08a"], ["bass-exe", "#1d1a1e", "#c9973a", "#b06aff", "#c9973a"]]) { const e = find(id); if (!e) continue; const a = mat(hat, { roughness: .5 }), b = mat(glove, { roughness: .5 }), c = mat(rim, { metalness: .2, roughness: .4 }); // three programs in their own colours
+  wear.helm(e, a); wear.badge(e, sign, c); wear.boots(e, b); wear.gloves(e, b); wear.trunks(e, a); wear.ears(e, c, .21); wear.ears(e, glow(sign, .9), .13); for (const s of [-1, 1]) quiet(mesh(box(.035, .5, .44), glow(rim, .8), s * .3, 1.06, 0, e.body));
+  if (id === "megaman-exe") { mesh(rbox(.34, .14, .5, .05), b, 0, .48, 0, e.head); for (const s of [-1, 1]) mesh(new THREE.ConeGeometry(.1, .3, 6), mat("#33241c"), s * .12, .02 - .5, -.34, e.head).rotation.x = Math.PI; }
+  if (id === "roll-exe") { const y = mat("#f4d873", { roughness: .9 }); e.tail = new THREE.Group(); e.tail.position.set(0, -.1, -.36); e.head.add(e.tail); for (let i = 0; i < 4; i++) mesh(rbox(.4 - i * .06, .46, .14, .07), y, 0, -.2 - i * .36, -i * .07, e.tail); for (const s of [-1, 1]) { const f = mesh(rbox(.1, .72, .24, .05), a, s * .7, -.34, -.06, e.head); f.rotation.z = s * .22; } const k = mesh(rbox(.5, .2, .1, .05), mat("#3fa060"), 0, .2, -.42, e.head); k.rotation.z = .1; }
+  if (id === "bass-exe") { wear.fins(e, a, c, .55); const cloak = e.cloak = new THREE.Mesh(new THREE.CylinderGeometry(.44, .72, 1.3, 24, 1, true, .55, 5.18), mat("#4a3626", { side: THREE.DoubleSide, roughness: 1 })); cloak.position.set(0, .82, -.02); cloak.castShadow = true; e.body.add(cloak); mesh(new THREE.TorusGeometry(.42, .1, 8, 26), mat("#3a2a1e", { roughness: 1 }), 0, 1.46, -.02, e.body).rotation.x = Math.PI / 2; } }
+const roll = find("roll-exe"), loner = find("bass-exe");
 const hemi = new THREE.HemisphereLight("#ffd9a0", "#6a4020", 1.9); scene.add(hemi); const key = new THREE.DirectionalLight("#ffe2b8", 1.5); key.position.set(-5, 13, 9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -19, right: 19, top: 13, bottom: -13, near: 1, far: 40 }); key.shadow.bias = -.0006; key.shadow.normalBias = .03; scene.add(key); const heat = new THREE.PointLight(HOT, 26, 11, 1.5); heat.position.set(11, 2.5, -3.6); scene.add(heat);
 const live = makeLife(exhibits, open, { plan: { patrol(e) { e.leg = !e.leg; return e.leg ? [-2.2, -.8] : [2.6, -.5]; } }, arrive: { patrol(e) { e.wait = 2.6; } } }), white = new THREE.Color("#c8fff4");
 return {
@@ -43,6 +49,7 @@ return {
     bricks.forEach(b => { const k = b.gap ? clamp(n * 1.3 - b.y * .05, 0, 1) : 0; b.m.position.set(b.x + (b.x < 7.2 ? -1 : 1) * k * .5, b.y, -6.2 + k * .25); b.m.rotation.z = k * .2 * Math.sin(b.o); b.m.scale.setScalar(1 - k * .35); b.m.material.emissiveIntensity = .28 + Math.max(0, Math.sin(t * 1.7 + b.o)) * .45; });
     beyond.material.color.copy(white).multiplyScalar(n * 1.2); leak.intensity = n * 60; path.material.opacity = n * .8;
     exhibits.forEach(e => { if (!e.wall) live(e, dt, w); });
+    if (roll) roll.tail.rotation.z = Math.sin(t * 1.6) * .12; if (loner) { const k = 1 + Math.sin(t * 1.2) * .03; loner.cloak.scale.set(k, 1, k); }
     if (pm) pm.light.opacity = .5 + Math.sin(t * 2.1) * .07; for (const [e, y, v] of [[cube, .16, 1.1], [bot, .22, 2.3], [orb, .2, .8]]) if (e) e.body.position.y = y + Math.sin(t * v) * .09;
     for (const e of [cube, bot, orb]) if (e) e.spin.rotation.set(t * .4, t * .7, 0);
   },
