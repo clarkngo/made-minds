@@ -27,7 +27,7 @@ const D = {
     if (o.pairdots) { disc(c, 20, 50, 4, o.c); disc(c, 140, 50, 4, o.c); }
   },
   twin(c, o, f) {
-    plate(c, o.bg);
+    plate(c, o.bg); if (o.split) { c.fillStyle = o.split; c.fillRect(0, 0, 80, 100); }
     if (o.horns) { c.fillStyle = "#0c0e10"; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(80 + s * 18, 30); c.quadraticCurveTo(80 + s * 60, 26, 80 + s * 72, 0); c.lineTo(80 + s * 48, 0); c.quadraticCurveTo(80 + s * 40, 16, 80 + s * 8, 20); c.fill(); } }
     if (o.scan) for (let y = 2; y < 100; y += 5) { c.fillStyle = "rgba(80,150,255,.07)"; c.fillRect(0, y, 160, 1.5); }
     for (const s of [-1, 1]) {
@@ -132,6 +132,7 @@ const D = {
       if (o.tired) { c.lineWidth = 1.4; c.globalAlpha = .45; c.beginPath(); c.moveTo(x - 14, y + 22); c.quadraticCurveTo(x, y + 27, x + 14, y + 22); c.stroke(); c.globalAlpha = 1; }
       c.lineWidth = 3; c.beginPath(); c.moveTo(x - s * 16, 20 - f.hot * 3); c.quadraticCurveTo(x, 13 - f.hot * 3, x + s * 20, 20 - f.hot * 3); c.stroke();
     }
+    if (o.specs) { for (const s of [-1, 1]) ring(c, 80 + s * 35, 52, 30, 4, "#2a2230"); c.lineWidth = 4; c.beginPath(); c.moveTo(74, 48); c.lineTo(86, 48); c.stroke(); }
   },
   wave(c, o, f) {
     fill(c, o.bg || "#0b1016");

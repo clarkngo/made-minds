@@ -6,7 +6,7 @@ A field guide to fictional AIs and robots from film, anime, series and games, an
 
 Each entry covers who the character is, how you would build it with real technology, what it does, what it would do to society, and the closest thing today. Every mind is drawn only as its eyes, which follow your pointer. A map places them on any two of six scores.
 
-You can also [visit them](https://clarkngo.github.io/made-minds/world/). You play a small curious robot walking through nine 3D habitats: a cosy house, a scrapyard, a neon street, a test bunker, a server cavern, a spaceship, the inside of the network, a town square and an overgrown island. Everyone in the collection lives in one of them. Walk up to anyone and ask questions. The music and sound effects are generated in the browser by `world/sound.js`, so there are no audio files.
+You can also [visit them](https://clarkngo.github.io/made-minds/world/). You play a small curious robot walking through ten 3D habitats: a cosy house, a scrapyard, a neon street, a test bunker, a server cavern, a spaceship, the inside of the network, a town square, an overgrown island and a robot lab. Everyone in the collection lives in one of them. Walk up to anyone and ask questions. The music and sound effects are generated in the browser by `world/sound.js`, so there are no audio files.
 
 It is a static site: plain HTML, CSS and JavaScript, with no build step.
 
@@ -34,7 +34,7 @@ Group names live in `tools/cluster-names.json`. Each name follows a typical memb
 | `data/clusters.js` | Generated groups |
 | `assets/eyes.js` | The eye drawings |
 | `assets/app.js` | Wall, map and entry view |
-| `world/` | The nine habitats (Three.js, loaded from jsDelivr). `world.js` is walking and talking, `kit.js` is bodies and materials, `life.js` is daily routines, and each habitat has its own file |
+| `world/` | The ten habitats (Three.js, loaded from jsDelivr). `world.js` is walking and talking, `kit.js` is bodies and materials, `life.js` is daily routines, and each habitat has its own file |
 | `tools/cluster.mjs` | k-means grouping |
 
 An unofficial fan project. Characters belong to their creators. The drawings are original.
