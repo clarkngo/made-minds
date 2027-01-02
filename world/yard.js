@@ -55,12 +55,23 @@ const N = 70, flies = Array.from({ length: N }, () => [rnd(-13, 13), rnd(.4, 2.2
 
 /* ---- residents. r is how much room they take, the rest is what they do all day ---- */
 const LIFE = {
+  "optimus-prime": { at: [-11.1, .8], r: 1.35 }, megatron: { at: [11.3, -1.8], r: 1.25 },
   "iron-giant": { at: [1.4, -4.5], r: 1.8 }, "johnny-5": { at: [7, -3.5], r: .9 },
   "wall-e": { at: [-6.4, 1], r: .75, speed: 1.1, job: "stack" }, tachikoma: { at: [-2, .4], r: 1.15, speed: 2, job: "roam", range: 3.6 },
   "r2-d2": { at: [2.6, 2.4], r: .65, speed: 1.3, job: "roam", range: 2.6 }, roz: { at: [POND.x, POND.z + 2.9], r: .75, speed: .8, job: "lead" },
 };
 const exhibits = cast.map((m, i) => { const L = LIFE[m.id] || { at: [-9 + i * 3 % 18, 4.6], r: .9, speed: .9, job: "roam", range: 2 }, root = new THREE.Group(); root.position.set(L.at[0], 0, L.at[1]); scene.add(root); const b = makeBody(m, root); return { m, root, ...b, halo: pool(root, 0, 0, L.r * 1.9, TINT[groups.of[m.id]], 0), x: L.at[0], z: L.at[1], r: L.r, reach: L.r + 1.65, turn: 0, life: L, heading: null, stride: 0, pace: 0, wait: i * .7 }; });
 const find = id => exhibits.find(e => e.m.id === id), walle = find("wall-e"), roz = find("roz");
+/* ---- two old enemies, parked as far apart as the yard allows ---- */
+const navy = mat("#2b50a8", { roughness: .45 }), chrome = mat("#cdd5da", { metalness: .6, roughness: .3 }), gun = mat("#67717a", { metalness: .4, roughness: .45 }), coal = mat("#1d2023"), cyl = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 20), bright = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }), prime = find("optimus-prime"), mega = find("megatron");
+if (prime) { const { body, head, arms, legs } = prime; // most of a red truck
+  mesh(rbox(1.3, .36, .6, .1), navy, 0, .34, -.03, head); mesh(rbox(1.3, .8, .24, .1), navy, 0, .03, -.2, head); mesh(rbox(.2, .42, .2, .05), navy, 0, .46, .24, head); mesh(rbox(.78, .32, .14, .06), chrome, 0, -.3, .28, head); for (const s of [-1, 1]) { mesh(cyl(.16, .16, .14), navy, s * .66, 0, 0, head).rotation.z = Math.PI / 2; mesh(box(.09, .5, .12), navy, s * .68, .36, 0, head); }
+  for (const s of [-1, 1]) { const w = mesh(rbox(.42, .32, .06, .04), bright("#9fdcf0", .75), s * .25, 1.2, .32, body); w.castShadow = false; mesh(cyl(.055, .055, 1), chrome, s * .6, 1.72, -.22, body); } mesh(rbox(.6, .3, .08, .03), chrome, 0, .84, .3, body); for (const y of [.76, .84, .92]) mesh(box(.54, .025, .02), coal, 0, y, .35, body); mesh(rbox(1, .16, .6, .05), chrome, 0, .64, 0, body);
+  legs.forEach((l, i) => { mesh(rbox(.33, .4, .42, .07), navy, 0, -.36, .04, l); for (const z of [-.12, .16]) mesh(cyl(.13, .13, .1), coal, (i ? 1 : -1) * .2, -.4, z, l).rotation.z = Math.PI / 2; }); arms.forEach(a => mesh(rbox(.27, .24, .27, .08), navy, 0, -.77, .05, a)); }
+if (mega) { const { body, head, arms, legs } = mega; // and a tyrant with a very large cannon
+  mesh(rbox(1.34, .3, .66, .12), gun, 0, .36, -.02, head); mesh(rbox(1.34, .84, .26, .1), gun, 0, .02, -.2, head); for (const s of [-1, 1]) mesh(rbox(.14, .6, .56, .05), gun, s * .63, .02, .01, head); mesh(rbox(.34, .12, .1, .03), chrome, 0, .34, .3, head);
+  mesh(rbox(.8, .3, .1, .04), gun, 0, .78, .3, body); const core = mesh(new THREE.OctahedronGeometry(.13), bright("#b06aff", 1.3), 0, 1.14, .36, body); core.castShadow = false; legs.forEach(l => mesh(rbox(.34, .26, .46, .06), gun, 0, -.46, .05, l));
+  const c = new THREE.Group(); c.position.set(-.2, -.52, .12); arms[0].add(c); for (const [r, h, z, m] of [[.17, 1.15, .2, coal], [.21, .28, -.24, gun], [.2, .14, .72, gun]]) mesh(cyl(r, r, h), m, 0, 0, z, c).rotation.x = Math.PI / 2; const glow = mesh(cyl(.11, .11, .02), bright("#ff6ad0", 1.4), 0, 0, .8, c); glow.rotation.x = Math.PI / 2; glow.castShadow = false; }
 
 const cubeGeo = rbox(.5, .5, .5, .05), cubeMats = RUST.slice(0, 6).map(c => mat(c, { metalness: .25, roughness: .6 })), SLOTS = []; for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) SLOTS.push([TOWER[0] + (x - 1) * .56, .26 + y * .51, TOWER[1]]);
 const cubes = SLOTS.map((s, i) => { const c = mesh(cubeGeo, cubeMats[i % 6], ...s); c.rotation.y = rnd(-.08, .08); c.visible = i < 4; return c; }), carried = walle && mesh(cubeGeo, cubeMats[2], 0, .78, .68, walle.body); let stacked = 4, taking = false; if (carried) carried.visible = false; for (const k of [-.55, .55]) solid(TOWER[0] + k, TOWER[1], .5);

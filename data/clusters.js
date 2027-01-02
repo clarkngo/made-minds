@@ -43,6 +43,8 @@ window.CLUSTERS = {
   "t-800": 1,
   "skynet": 0,
   "edgar": 3,
+  "optimus-prime": 3,
+  "megatron": 0,
   "johnny-5": 3,
   "robocop": 4,
   "data": 4,
