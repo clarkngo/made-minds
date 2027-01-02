@@ -24,14 +24,16 @@ const here = asked ? homeOf(asked) : Object.hasOwn(PLACES, param) ? param : "hou
 const ASK = ["What would you do in the real world?", "Should people build you?", "What do you want?"];
 
 /* ---- renderer ---- */
-const canvas = $("gl"), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const canvas = $("gl"), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.25;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, 1, .1, 80);
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
-composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), .38, .5, .82)); composer.addPass(new OutputPass());
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 })); // edges are smoothed here, so the canvas itself does not need to
+composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .38, .5, .82), bloomSize = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bloomSize(Math.ceil(w / 2), Math.ceil(h / 2)); composer.addPass(bloom); // glow is soft, so half the detail looks the same
+ composer.addPass(new OutputPass());
+let sharp = 1.6; try { sharp = clamp(+sessionStorage.getItem("sharp") || 1.6, 1, 1.6); } catch {} // pixels drawn per screen pixel. It steps down if this computer cannot keep up
 function resize() {
-  const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, 1.6);
+  const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, sharp);
   renderer.setPixelRatio(pr); composer.setPixelRatio(pr); renderer.setSize(w, h, false); composer.setSize(w, h);
   camera.aspect = w / h; camera.fov = w / h < .8 ? 50 : 36; camera.updateProjectionMatrix();
 }
@@ -130,11 +132,11 @@ function move(dx, dz) { let d = 0; if (!free(you.x, you.z) && place.free(you.x +
   if (free(you.x + dx, you.z)) { you.x += dx; d += Math.abs(dx); } if (free(you.x, you.z + dz)) { you.z += dz; d += Math.abs(dz); }
   if (!d) for (const a of [.5, -.5, 1, -1, 1.4, -1.4]) { const c = Math.cos(a), n = Math.sin(a), x = you.x + dx * c - dz * n, z = you.z + dx * n + dz * c; if (free(x, z)) { you.x = x; you.z = z; return Math.hypot(dx, dz); } } // caught on a corner: slide round it
   return d; }
-function sees(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .1); for (let i = 1; i <= n; i++) if (!free(lerp(ax, bx, i / n), lerp(az, bz, i / n))) return false; return true; }
+function sees(ax, az, bx, bz, step = .1) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / step); for (let i = 1; i <= n; i++) if (!free(lerp(ax, bx, i / n), lerp(az, bz, i / n))) return false; return true; }
 function route(gx, gz) { // flood outwards over a coarse grid, then cut the corners
   const C = .35, first = [you.x, you.z, null], seen = new Set(["0,0"]), queue = [[0, 0, first]]; let best = first, bd = Math.hypot(gx - you.x, gz - you.z);
   for (let q = 0; q < queue.length && q < 6000; q++) { const [i, k, from] = queue[q];
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const id = (i + a) + "," + (k + b), x = you.x + (i + a) * C, z = you.z + (k + b) * C; if (seen.has(id) || !sees(from[0], from[1], x, z)) continue; seen.add(id); const n = [x, z, from], d = Math.hypot(gx - x, gz - z); if (d < bd) { bd = d; best = n; } queue.push([i + a, k + b, n]); }
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const id = (i + a) + "," + (k + b), x = you.x + (i + a) * C, z = you.z + (k + b) * C; if (seen.has(id)) continue; if (!free(x, z)) { seen.add(id); continue; } if (!sees(from[0], from[1], x, z, .18)) continue; seen.add(id); const n = [x, z, from], d = Math.hypot(gx - x, gz - z); if (d < bd) { bd = d; best = n; } queue.push([i + a, k + b, n]); }
     if (bd < C * .8) break; }
   const all = []; for (let n = best; n[2]; n = n[2]) all.unshift([n[0], n[1]]); const out = []; let at = first;
   while (all.length) { let k = all.length - 1; while (k > 0 && !sees(at[0], at[1], ...all[k])) k--; at = all[k]; out.push(at); all.splice(0, k + 1); } return out;
@@ -169,15 +171,20 @@ function update(dt) {
   const wall = exhibits.filter(e => e.wall).map(e => [Math.hypot(e.x - you.x, e.z - you.z), e.x]).sort((a, b) => a[0] - b[0])[0]; if (wall && tick % 6 === 0) sound.near(clamp(1.2 - wall[0] / 5, 0, 1), side(wall[1]));
   // the camera stays above and behind, and leans in while you talk
   const t = talking, narrow = camera.aspect < .8, tall = t && !t.wall ? Math.max(0, t.top - 3) : 0, far = (narrow ? 13 : 14) + (t ? 0 : place.far || 0) - (t ? 4.5 : 0) + tall * 2.2 + (t?.back || 0), pitch = t ? .36 : place.pitch; cam.d = lerp(cam.d, far, ease(3)); cam.p = lerp(cam.p, pitch, ease(3)); const edge = Math.max(0, hw - cam.d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .9);
-  v.set(clamp(t ? (you.x + t.x * 2) / 3 : you.x, -edge, edge), t ? (t.wall ? t.look || 1.75 : .75 + tall * .45) - (narrow ? t.wall ? 1.1 : 1.65 + Math.max(0, 2.55 - t.top) * .7 : 0) : 1.75, t ? (you.z + t.z * 2) / 3 + (t.wall ? .8 : .3) : clamp(you.z - 1.3, ...place.camZ)); look.lerp(v, still.matches ? 1 : ease(4));
+  v.set(clamp(t ? (you.x + t.x * 2) / 3 : you.x, -edge, edge), t ? (t.wall ? t.look || 1.75 : .75 + tall * .45) - (narrow ? t.wall ? 1.1 : 1.65 + Math.max(0, 2.55 - t.top) * .7 : 0) : 1.75, t ? (you.z + t.z * 2) / 3 + (t.wall ? .8 : .3) : clamp(you.z - 1.3, ...place.camZ)); look.lerp(v, still.matches ? 1 : ease(t ? 4 : 9)); // close behind while walking, gentle while talking
   camera.position.set(look.x, look.y + Math.sin(cam.p) * cam.d, look.z + Math.cos(cam.p) * cam.d); camera.lookAt(look);
   const tip = $("tip"); if (near && !talking && !$("list").open) { v.set(near.x, near.wall ? 1.1 : Math.min(near.top, 4), near.z + (near.wall ? .3 : 0)).project(camera); if (tip.of !== near) { tip.of = near; tip.className = near.m ? "card" : ""; if (near.m) { tip.style.setProperty("--c", `var(--k${groups.of[near.m.id]})`); tip.replaceChildren(...[["b", near.m.name], ["small", `${near.m.from}, ${near.m.year}`], ["span", near.m.who], ["i", "Talk"]].map(([t, x]) => { const n = document.createElement(t); n.textContent = x; return n; })); } else tip.textContent = near.label; } tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.transform = `translate(${clamp((v.x * .5 + .5) * innerWidth - w / 2, 8, innerWidth - w - 8)}px,${clamp((-v.y * .5 + .5) * innerHeight - h - 6, 64, innerHeight - h - 20)}px)`; } else tip.hidden = true;
   chatter(dt);
 }
 const cam = { d: 14, p: place.pitch }; let last = performance.now();
-function frame(now) { requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .05); last = now; update(dt); composer.render(); } // the first frame can be stamped before `last`, so never let time run backwards
+let slow = 0, seenFrames = 0;
+function pace(ms) { // a steady run of late frames means the picture is too big for this computer
+  if (++seenFrames < 90 || ms > 120) return; slow = lerp(slow || ms, ms, .04); if (slow < 17.8 || sharp <= 1) return;
+  sharp = Math.max(1, Math.min(sharp, devicePixelRatio || 1) - .2); slow = seenFrames = 0; resize(); try { sessionStorage.setItem("sharp", sharp); } catch {}
+}
+function frame(now) { requestAnimationFrame(frame); pace(now - last); const dt = clamp((now - last) / 1000, 0, .05); last = now; update(dt); composer.render(); } // the first frame can be stamped before `last`, so never let time run backwards
 if (matchMedia("(pointer: coarse)").matches || innerWidth < 560) $("hint").textContent = "Tap the floor to walk. Tap someone to talk.";
 resize(); showMet(); const start = exhibits.find(e => "#" + e.m.id === location.hash); if (start) visit(start);
 addEventListener("hashchange", () => location.reload());
-window.WORLD = { bubbles, route, here, place, free, sound, you, exhibits, visit, bye, approach, get talking() { return talking; }, get near() { return near; }, step(s) { for (let i = 0; i < s * 30; i++) update(1 / 30); composer.render(); } }; $("fail").hidden = true;
+window.WORLD = { renderer, composer, scene, camera, bubbles, route, here, place, free, sound, you, exhibits, visit, bye, approach, get talking() { return talking; }, get near() { return near; }, step(s) { for (let i = 0; i < s * 30; i++) update(1 / 30); composer.render(); } }; $("fail").hidden = true;
 requestAnimationFrame(frame);
