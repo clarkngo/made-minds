@@ -14,6 +14,7 @@
 //   build you, what do you want]. Anyone with talk lines can be visited in world/.
 // famous = the moment they are best known for, in our own words. Shown when you talk to them in world/.
 // quote = optional. One short line they really said, shown with their film or show as the source.
+// mute = optional. 1 for anyone who never speaks, so world/ does not offer a link to their real lines.
 // idle = things they mutter in world/ while nobody is talking to them. Written for this site, not quotes.
 // home = where they live in world/: "house", "yard", "street", "bunker", "cavern", "ship", "net", "square", "island" or "lab". Without it, the house.
 window.MINDS = [
@@ -1252,4 +1253,15 @@ window.MINDS = [
  idle:["Ook! Ook ook! (It was a good joke, too.)","Left foot, right foot, save, left foot.","I remember everything. Mostly lunch.","He asks me who he was. I do a little spin."],
  home:"island",
  s:[66,90,8,18,70,40],eye:["anime",{c:"#3a2a22",skin:"#f0d2a8"}]},
+{id:"dum-e",name:"DUM-E",mute:1,from:"Iron Man",year:2008,medium:"Film",kind:"Robot",
+ who:"A clumsy workshop arm with no voice and no face. He is eager, easily told off, and far too fond of the fire extinguisher.",
+ build:"A robot arm on a wheeled base that watches, follows spoken orders and guesses what you need next. Arms like this exist. Guessing well is the hard part.",
+ does:"Holds the other end of things, fetches tools, films the experiments and stands by with the extinguisher.",
+ society:"His owner could replace him in an afternoon and never does. We get attached to machines that try, even when a better one costs less.",
+ today:"Factory robot arms, and research robots learning to fetch, hold and tidy by watching people.",
+ talk:["(Whirr. He offers you a wrench. You didn't ask for one.)", "(He holds up one end of an invisible table, and waits for somebody to take the other.)", "(The claw opens and closes, twice. You decide that means yes. He knocks over a mug.)", "(He lifts the extinguisher, hopefully, and looks around for a fire.)"],
+ famous:"Handing Tony Stark the spare heart he can't quite reach, when nobody else is there to help.",
+ idle:["(Whirr. Click. He has dropped something.)","(He is pointing the extinguisher at KITT. Just in case.)","(He tidies a screw from one side to the other.)","(The claw droops. Somebody said 'bad robot' on the television.)"],
+ home:"house",
+ s:[42,80,3,2,62,82],eye:["claw",{c:"#c3cacf",bg:"#3b444b"}]},
 ];

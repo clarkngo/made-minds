@@ -131,6 +131,7 @@ window.CLUSTERS = {
   "iris": 4,
   "bee-blader": 2,
   "rt-55j": 2,
-  "data-monkey": 3
+  "data-monkey": 3,
+  "dum-e": 2
  }
 };
